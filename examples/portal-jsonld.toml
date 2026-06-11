@@ -1,0 +1,17 @@
+# No-code adapter example: a portal that ships schema.org JSON-LD
+# (<script type="application/ld+json"> with Product / RealEstateListing /
+# ItemList objects). This is the easiest engine: the standard mapping is
+# built in, so usually only the search URL is needed.
+# Walkthrough: docs/ADDING_A_SITE.md
+
+[portals.mysite_ld]
+enabled = false
+engine = "jsonld"
+search_url = "https://www.mysite.example/rent/{zone}"
+max_pages = 1
+delay = 6
+
+# Optional overrides if the built-in mapping misses something — values are
+# dotted paths into the raw JSON-LD product object:
+# [portals.mysite_ld.fields]
+# habitaciones = "itemOffered.numberOfRooms"

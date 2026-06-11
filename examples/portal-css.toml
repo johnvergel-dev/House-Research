@@ -1,0 +1,26 @@
+# No-code adapter example: CSS selectors over server-rendered cards.
+# The LAST-RESORT engine — selectors break when the site redesigns. Prefer
+# next_data or jsonld when the site offers them (most do).
+# Selector syntax: any CSS, plus ::text (node text) and ::attr(name).
+# Walkthrough: docs/ADDING_A_SITE.md
+
+[portals.mysite_css]
+enabled = false
+engine = "css"
+search_url = "https://www.mysite.example/buy/{zone}"
+pagination = "suffix"
+page_suffix = "/page-{page}"
+max_pages = 2
+delay = 6
+items = "article.listing-card"      # the repeated card container
+url_prefix = "https://www.mysite.example"
+
+[portals.mysite_css.fields]
+title = "h2.card-title::text"
+price = "span.card-price::text"     # "$ 1.234.567" is fine — digits are extracted
+area_m2 = "li.area::text"
+bedrooms = "li.rooms::text"
+bathrooms = "li.baths::text"
+source_url = "a.card-link::attr(href)"
+image_url = "img.card-photo::attr(src)"
+neighborhood = "span.card-location::text"

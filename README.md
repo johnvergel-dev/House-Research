@@ -1,136 +1,194 @@
-# Caza Apartamentos · Bogotá — buying pipeline
+# apthunt
 
-A four-stage pipeline to gather apartments **for sale** in Bogotá, normalize them,
-and browse/filter them in a local dashboard.
+**Self-hosted home-hunting pipeline.** Scrape the listing portals of *your*
+city politely, normalize everything into one clean CSV, and browse it in a
+beautiful local dashboard — with price-drop tracking, commute distances,
+push alerts, and zero subscriptions, accounts, or paid APIs.
+
+*Lee esto en español: [README.es.md](README.es.md)*
+
+> Born from a real apartment hunt in Bogotá; generalized so it works for any
+> city, any currency, buying or renting.
+
+<!-- screenshot: run `apthunt demo && apthunt serve`, take a capture, save as docs/screenshot.png -->
+<!-- ![viewer](docs/screenshot.png) -->
+
+## Why
+
+Portal sites want you scrolling. You want a spreadsheet brain: *everything in
+my budget, in my zones, by price per m², with my notes on top, and tell me
+when something new or cheaper appears.* apthunt is that brain:
 
 ```
- spider ──▶ raw dicts ──▶ normalize.py ──▶ listings.csv ──▶ viewer.html ──▶ you
- (per portal,            (clean+dedup+links,                (filter, map,
-  pre-filtered)           price/m², age, status)             call, status)
+ portals ──▶ raw dicts ──▶ normalize ──▶ data/listings.csv ──▶ viewer.html ──▶ you
+ (each one          (clean + dedupe + price/m²        (filter, map, tag,
+  pre-filtered)      + history diff + alerts)          call, track)
 ```
 
-Two acquisition tracks:
+## Features
 
-1. **For sale** (`acquisition_type=for_sale`) — apartments actively listed for sale
-   on a portal. Primary action in the viewer is **Ver / fotos** (open the listing).
-2. **Prospect** (`acquisition_type=prospect`) — a building you like that is *not*
-   listed. You record it and **call the portería/administración to ask whether any
-   owner is open to selling**. Primary action is **Llamar — ¿venden?**. Cold outreach
-   is tracked through `seller_status` (`to_contact → open_to_sell | not_selling →
-   negotiating`); your daily "who do I still need to call?" list is just
-   `seller_status == to_contact`.
+- **Any city.** Everything site- and city-specific lives in `config.toml`:
+  zones, budget, currency, locale, portals. Colombia's FincaRaíz,
+  Ciencuadras and Properati are built in; **any other site can be added
+  with ~15 lines of config, no code** ([docs/ADDING_A_SITE.md](docs/ADDING_A_SITE.md)).
+- **Price-drop tracking.** Every scrape is snapshotted and diffed: new
+  listings, removed listings, and price changes get badges in the viewer
+  and (optionally) a **free push notification** to your phone via
+  [ntfy.sh](https://ntfy.sh) — no signup, no API key.
+- **A real dashboard, one file.** `viewer.html` runs locally: cards, dense
+  table, and a Leaflet map with pins colored by price/m² value. Filter by
+  zone, price (with millions shorthand), $/m², area, rooms, age, source,
+  tags. Inline statuses, notes and one-click preset tags — autosaved in
+  your browser and re-applied after every re-scrape. English/Spanish toggle.
+- **Commute scoring.** Define points of interest (work, family, gym) and
+  every listing shows straight-line km to each — sortable and filterable.
+  No API keys.
+- **Cold-outreach prospects.** Love a building that isn't for sale? Track it
+  as a *prospect*, call the doorman, and manage the
+  `to_contact → open_to_sell → negotiating` funnel next to real listings.
+- **Polite by design.** robots.txt respected, slow request rates, low page
+  counts, no detail-page hammering (one search page ≈ 21 fully-detailed
+  listings on FincaRaíz). See [Ethics](#ethics--fair-use).
+- **No lock-in.** Plain CSV + a self-contained HTML file. Your data never
+  leaves your machine (except the alerts you opt into).
 
-## Files
-- **viewer.html** — the dashboard. Three views: **Tarjetas** (cards), **Tabla** (dense,
-  sortable), and **Mapa** (Leaflet — every geocoded listing plotted over Bogotá). Each
-  listing's **$/m² is color-coded vs. the filtered median** (green = "buen $/m²"), so
-  value jumps out. Filter by zone, sale price, **max $/m²**, **min m²**, rooms, estrato,
-  **source**, parking, acquisition type, seller status, and pipeline status; sort by
-  $/m², price, area, etc. Tag any listing with **premade etiquetas** (⭐ favorito,
-  visitar ya, buen precio, negociable, remodelar, a financiar, dudas — one click on
-  "+ etiqueta ▾") or your own free-text tags, and filter by them in the sidebar.
-  Edit each listing's **Estado / ¿Venden? / nota / etiquetas** inline — every edit is
-  **auto-saved to the browser (localStorage)** and **re-applied whenever you load a
-  CSV**, including a freshly re-scraped one, so closing the tab loses nothing.
-  **Exportar CSV** is the portable backup (tags ride along in the CSV).
-  Listings whose id was never seen before get a **"Nuevo" badge**, a "Nuevos" stat
-  and a **"solo nuevos del último CSV"** filter — after each re-scrape you only
-  review what actually appeared. "Borrar memoria del navegador" wipes the saved
-  edits/history if you ever want a clean slate. By default the status filter shows
-  **Activos (sin descartados)**; pick "Todos" to see discarded ones again. Price
-  boxes accept millions shorthand (650 = $650.000.000); map pins are color-coded
-  by $/m² value (green = good, red = high).
-  Cards link to the original page (photos), Google **Maps**, **Street View**, and
-  **Call / WhatsApp**. Ships with sample data; no build step.
-  - Open it directly (double-click) and click **Cargar CSV** → `listings.csv`, **or**
-    serve the folder (`python -m http.server`) and it auto-loads `listings.csv`.
-- **schema.py** — the canonical columns every listing is forced into.
-- **normalize.py** — turns messy scraped dicts into one clean `listings.csv`
-  (parses `"$560.000.000"` → `560000000`, computes `price_per_m2`, maps antigüedad →
-  `age_years`, dedupes, builds Maps/Street-View URLs). Running it regenerates the
-  sample `listings.csv`.
-- **filters.py** — the discard rules (`FILTERS` dict) + the 3-layer predicates. Edit
-  the thresholds (budget `price_max`, zones, min rooms, `max_age_years`) here.
-- **spider_scrapling.py** — the scraper. Three portals are wired, each parsing only
-  the search page (no per-detail fetch):
-  - **FincaRaíz** — reads the page's `__NEXT_DATA__` JSON (most complete: price, m²,
-    antigüedad, rooms, baths, estrato, garage, lat/lng).
-  - **Ciencuadras** — reads schema.org `ld+json` (price, m², baths, lat/lng); bedrooms
-    aren't in its JSON, so that filter just doesn't apply to this source.
-  - **Properati** — reads the cards' stable `data-test` hooks (price, beds, baths, m²,
-    zone). **OLX Colombia's real estate is Properati's inventory** (and `olx.com.co`
-    no longer resolves), so OLX is not a separate source.
-  - **manual_listings()** — hand-add finds we don't scrape (Facebook Marketplace /
-    Instagram / walk-ins). **Metrocuadrado** is an optional, browser-rendered stub
-    (unverified selectors), off by default.
-- **listings.csv** — sample output (replace with your real scraped data).
+## Quickstart
 
-## How to run
 ```bash
-pip install "scrapling[fetchers]"
-scrapling install                 # downloads browsers (needed for StealthyFetcher)
-# 1) set your budget + zones in filters.py
-# 2) scrape (FincaRaíz + Ciencuadras + Properati, all target zones):
-python spider_scrapling.py        # writes listings.csv
-# 3) open viewer.html, click "Cargar CSV", choose listings.csv
+git clone https://github.com/jvergelc03/apthunt.git
+cd apthunt
+pip install -e .          # installs scrapling + the `apthunt` command
+
+apthunt init              # interactive setup (English/Spanish) -> config.toml
+apthunt scrape            # first run builds your baseline -> data/listings.csv
+apthunt serve             # opens http://localhost:8000/viewer.html
 ```
-Add your own Facebook Marketplace / Instagram finds by hand in `manual_listings()` —
-that's the ToS-safe way to fold in sources we don't scrape; they get normalized
-alongside everything else.
-Browse. Change each card's **Estado** (`new / por visitar / visitado / oferta /
-descartado`) and, for prospects, **¿Venden?** (`seller_status`). Edits save themselves
-to the browser as you make them and re-apply on every CSV load; **Exportar CSV** when
-you want a portable copy (e.g. to share or to keep outside the browser).
 
-Want sample data without scraping? Just run `python normalize.py` — it regenerates
-`listings.csv` from a built-in buy demo (a few `for_sale` rows + a couple of
-`prospect` buildings).
+No config yet and just want to see it? `apthunt demo && apthunt serve`.
 
-## Filters (filters.py)
-`FILTERS` drives all three layers:
-- **L1 — search URL**: operation=venta, type=apartamento, city=bogota, and the **zone**
-  are pushed into each portal's query so it returns only matches.
-- **L2 — results card**: reject on type / zone / price / rooms before any detail work.
-- **L3 — detail**: reject on `max_age_years` (antigüedad) and `require_parking`.
+> Python ≥ 3.10. The optional `metrocuadrado` portal and the no-code
+> `fetcher = "browser"` mode additionally need `scrapling install` once
+> (downloads a headless browser).
 
-Key knobs: `price_max` (your purchase budget in COP), `allowed_zones`, `min_bedrooms`,
-`min_bathrooms`, `max_age_years`, `exclude_types` (casa, lote, local…).
+## Commands
 
-## Canonical columns (schema.py)
-`id, source, source_url, title, zone, neighborhood, address, price_cop,
-price_per_m2, admin_cop, bedrooms, bathrooms, area_m2, estrato, parking, age_years,
-acquisition_type, seller_status, contact_name, contact_phone, lat, lng, maps_url,
-streetview_url, image_url, date_found, status, notes`
+| Command | What it does |
+|---|---|
+| `apthunt init` | Interactive wizard → writes `config.toml` (bilingual) |
+| `apthunt scrape` | Run enabled portals → normalize → dedupe → diff → alert. Flags: `--portal X` `--zone Y` `--max-pages N` `--dump-html DIR` |
+| `apthunt serve` | Serve the folder + open the viewer (port 8000 by default — keep it: your in-browser edits are tied to the origin) |
+| `apthunt diff` | What changed in the last scrape; `apthunt diff <snapA> <snapB>` compares any two snapshots |
+| `apthunt add` | Hand-add a listing or an unlisted *prospect* (the ToS-safe way to fold in Facebook/Instagram finds) |
+| `apthunt test-adapter F --portal X` | Parse a saved HTML file (or URL) with one adapter: counts, sample rows, field coverage |
+| `apthunt demo` | Write sample data so the viewer works instantly |
+| `apthunt notify-test` | Send a test push to your ntfy topic |
+| `apthunt migrate-v1` | Upgrade a v1 (Bogotá-era) `listings.csv` + browser edits |
 
-`price_per_m2` is computed; for prospects with no price yet, `price_cop`/`price_per_m2`
-are left blank and the viewer shows **"Precio a consultar"**.
+Every command accepts `--config PATH` (default `./config.toml`) and `-h`.
 
-## Adding / finishing a source (spider_scrapling.py)
-Each source is a small pure parser (no Scrapling) + a thin `fetch_*` wrapper, so the
-mapping is testable offline against a saved page:
-```bash
-python spider_scrapling.py saved_page.html fincaraiz     # or ciencuadras | properati
+## Configure
+
+Copy [`config.example.toml`](config.example.toml) to `config.toml` (or let
+`apthunt init` write it) and edit. The example is a fully worked Bogotá
+setup; every key is documented in [docs/CONFIG.md](docs/CONFIG.md). The short
+version:
+
+```toml
+[search]   operation = "sale"            # or "rent"
+           city = "Bogotá, Colombia"
+[filters]  price_max = 800_000_000
+           zones = ["Chapinero", "Teusaquillo", "Chicó"]
+[locale]   language = "es"  currency = "COP"  locale = "es-CO"
+[[pois]]   name = "Office"  lat = 4.6585  lng = -74.0935
+[notify]   ntfy_topic = "apthunt-yourname-x7k2"
+[portals.fincaraiz]  enabled = true  city_slug = "bogota"
 ```
-- **FincaRaíz** — `fincaraiz_items()` parses the `__NEXT_DATA__` JSON; the richest source.
-- **Ciencuadras** — `ciencuadras_items()` parses schema.org `ld+json` via the shared
-  `ldjson_products()` helper (reusable for any portal that ships JSON-LD).
-- **Properati** — `parse_properati_cards()` reads the cards' `data-test` hooks.
-- Each `map_*` produces the loose keys `normalize.py` understands (precio, m2,
-  habitaciones, banos, estrato, parqueadero, antiguedad, lat/lng, …), so adapters can
-  be sloppy. To add a portal: write one parser + one `fetch_*`, add it to `run()`.
-- Pagination is JS-driven on these portals, so the spider fetches page 1 per query —
-  enough for a daily slice; extend per-source if you want deeper coverage.
-- **Metrocuadrado** renders client-side, so it needs `StealthyFetcher` and its CSS
-  selectors are marked `# VERIFY`. Confirm them in DevTools, then run with
-  `run(include_metrocuadrado=True)`.
 
-## Honest limits
-- Several Bogotá portals forbid scraping in their ToS and run anti-bot defenses.
-  The spider checks robots.txt and rate-limits, but **you** are responsible for
-  staying within each site's terms. Keep the portals' own **saved-search email/price
-  alerts** as the reliable backbone; treat the scraper as an accelerator you maintain.
-- Selectors / page structures change — expect to re-verify a source occasionally
-  (FincaRaíz's JSON path is more durable than CSS, but not immune).
-- For real Street View panoramas, the spider captures `lat`/`lng` when the page exposes
-  them (FincaRaíz does). Without coordinates, the Street View button opens a map search
-  so you drop the pegman yourself.
+`config.toml` and `data/` are **gitignored** — your budget, notes and scraped
+data stay on your machine.
+
+## Add your city's portal (no code)
+
+Most listing sites ship their data in one of three machine-readable forms.
+apthunt has an engine for each:
+
+| Engine | When | You provide |
+|---|---|---|
+| `next_data` | Site is Next.js (very common) — view-source shows `<script id="__NEXT_DATA__">` | a dotted path to the listings array + a field map |
+| `jsonld` | view-source shows `<script type="application/ld+json">` with Products | usually just the search URL |
+| `css` | last resort: server-rendered cards | a card selector + per-field selectors |
+
+The 15-minute walkthrough (DevTools screenshots-in-words, validation with
+`apthunt test-adapter`, going-live etiquette):
+**[docs/ADDING_A_SITE.md](docs/ADDING_A_SITE.md)**. Working templates live in
+[`examples/`](examples/). If you build an adapter config for your city,
+please PR it into `examples/` so the next person starts from yours.
+
+## Track changes, get alerts
+
+Every scrape snapshots the CSV into `data/history/` and writes
+`data/changes.json`. The viewer shows **Nuevo/New badges**, **price-drop
+pills with the old price struck through**, and a **Removed** panel.
+`apthunt diff` prints the same in the terminal.
+
+For push alerts: install the [ntfy](https://ntfy.sh) app, pick a long random
+topic name, put it in `[notify] ntfy_topic`, and run `apthunt notify-test`.
+Schedule scrapes with Task Scheduler / cron —
+recipes in [docs/SCHEDULING.md](docs/SCHEDULING.md).
+
+## Ethics & fair use
+
+- apthunt **respects robots.txt**, spaces requests ~6 s apart, and fetches a
+  handful of search pages per run — a fraction of what one human browsing
+  session causes.
+- Many portals forbid scraping in their ToS. **You** are responsible for
+  staying within the terms of the sites you enable. Keep volumes low; treat
+  this as a personal accelerator, not a data-mining rig, and keep the
+  portals' own saved-search email alerts as your reliable backbone.
+- Scraped data is for **your own house hunt**. Don't republish it.
+
+## Project layout
+
+```
+apthunt.py          CLI entry
+core/               schema, config, filters, normalize, fetch, history, notify
+portals/            adapters: fincaraiz, ciencuadras, properati, metrocuadrado,
+                    generic (the 3 no-code engines), base (shared driver)
+viewer.html         the whole dashboard, one self-contained file
+config.example.toml worked example (Bogotá)
+examples/           no-code adapter templates
+docs/               guide, adding-a-site, scheduling, config reference
+tests/              offline unit tests + fixtures (CI runs them on 3.10/3.12)
+data/               YOUR data (gitignored): listings.csv, history/, changes.json
+```
+
+## FAQ
+
+**Does it need a server?** No. `apthunt serve` runs Python's built-in
+http.server on localhost so the viewer can auto-load your CSV. You can also
+just double-click `viewer.html` and use the *Load CSV* button.
+
+**Where are my notes/tags saved?** In your browser's localStorage, keyed by
+listing id, re-applied on every load. *Export CSV* bakes them into a file
+whenever you want a portable backup.
+
+**Renting, not buying?** `operation = "rent"` — same pipeline, labels adapt.
+
+**Imperial units / sqft?** Not yet — see the roadmap.
+
+## Roadmap
+
+- `watch` mode (built-in interval re-scrape) — today: [docs/SCHEDULING.md](docs/SCHEDULING.md)
+- Area unit configuration (m² / sqft)
+- More built-in portals, contributed per city (`examples/` first)
+- Optional Telegram channel for alerts (ntfy covers most cases free)
+
+## Contributing
+
+PRs welcome — adapters for new cities are the most valuable thing you can
+contribute. See [CONTRIBUTING.md](CONTRIBUTING.md). Run the tests with
+`python -m unittest discover -s tests`.
+
+## License
+
+[MIT](LICENSE). Hunt well. 🏠

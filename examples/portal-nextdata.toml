@@ -1,0 +1,30 @@
+# No-code adapter example: a Next.js portal (ships __NEXT_DATA__ JSON).
+# How to find items_path and the field paths: docs/ADDING_A_SITE.md
+# Copy this block into your config.toml under the other [portals.*] sections,
+# rename "mysite", and validate offline before enabling:
+#     apthunt test-adapter saved_search_page.html --portal mysite
+
+[portals.mysite]
+enabled = false
+engine = "next_data"
+search_url = "https://www.mysite.example/sale/{zone}?maxprice={price_max}"
+pagination = "param"                # page 2 -> ...&page=2
+page_param = "page"
+max_pages = 2
+delay = 6                           # seconds between requests — keep it polite
+fetcher = "http"
+items_path = "props.pageProps.searchResult.listings"
+url_prefix = "https://www.mysite.example"
+
+[portals.mysite.fields]             # canonical field -> dotted path in each item
+title = "title|name"                # "a|b" = first non-empty wins
+price = "price.amount|priceText"
+area_m2 = "area.value|m2"
+bedrooms = "bedrooms|rooms"
+bathrooms = "bathrooms"
+source_url = "detailUrl|link"
+neighborhood = "location.neighborhood.name"
+lat = "location.lat"
+lng = "location.lon"
+image_url = "images.0.url"          # numbers index into lists
+tipo = "=apartment"                 # "=x" = constant (helps exclude_types)
