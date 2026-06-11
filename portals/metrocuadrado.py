@@ -32,8 +32,8 @@ class MetrocuadradoPortal(BasePortal):
     def zone_searches(self):
         op = _OPERATION_PATH.get(self.cfg.search.operation, "venta")
         city = self.spec.city_slug or "bogota"
-        for display, _slug in self.cfg.filters.zone_pairs():
-            # VERIFY: zone belongs in the path or a query param; city-wide for now
+        # VERIFY: zone belongs in the path or a query param; city-wide for now
+        for display, _slug in (self.cfg.filters.zone_pairs() or [("", "")]):
             yield display, f"{HOST}/apartamentos/{op}/{city}/"
 
     def parse(self, html: str, zone: str) -> list:

@@ -80,6 +80,10 @@ def snapshot(csv_path, history_dir, stamp: str = None) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     stamp = stamp or datetime.now().strftime("%Y%m%d-%H%M%S")
     out = d / f"{stamp}.csv.gz"
+    n = 2
+    while out.exists():                              # same-second scrapes
+        out = d / f"{stamp}-{n}.csv.gz"
+        n += 1
     with open(csv_path, "rb") as src, gzip.open(out, "wb") as dst:
         shutil.copyfileobj(src, dst)
     return out

@@ -110,7 +110,11 @@ class FincaraizPortal(BasePortal):
         first_type = (self.cfg.search.property_types or ["apartamento"])[0].lower()
         ptype = _TYPE_PATH.get(first_type, "apartamentos")
         city = self.spec.city_slug or "bogota"
-        for display, slug in self.cfg.filters.zone_pairs():
+        pairs = self.cfg.filters.zone_pairs()
+        if not pairs:                                # no zones -> city-wide search
+            yield "", f"{HOST}/{op}/{ptype}/{city}"
+            return
+        for display, slug in pairs:
             yield display, f"{HOST}/{op}/{ptype}/{city}/{slug}"
 
     def parse(self, html: str, zone: str) -> list:
