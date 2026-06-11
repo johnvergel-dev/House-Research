@@ -269,6 +269,9 @@ def load_config(path="config.toml") -> Config:
             errors.append(f"[portals.{spec.name}] fetcher must be http or browser")
         if spec.pagination not in ("none", "suffix", "param"):
             errors.append(f"[portals.{spec.name}] pagination must be none, suffix or param")
+        if spec.enabled and "{price_max}" in spec.search_url and not cfg.filters.price_max:
+            errors.append(f"[portals.{spec.name}] search_url uses {{price_max}} "
+                          f"but [filters] price_max is 0 (no cap) — set a budget")
     if cfg.locale.language not in ("en", "es"):
         errors.append(f"[locale] language must be en or es, got {cfg.locale.language!r}")
 
