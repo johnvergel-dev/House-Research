@@ -1,0 +1,141 @@
+# ============================================================================
+# apthunt configuration — copy this file to config.toml and edit it,
+# or run `apthunt init` to generate one interactively.
+#
+# config.toml is gitignored: your budget, zones and alerts stay on your machine.
+# This example is a fully worked, real setup: buying an apartment in Bogotá.
+# Swap the values for your own city — docs/CONFIG.md explains every key.
+# ============================================================================
+
+[app]
+name = "apthunt"                    # viewer brand / browser tab title
+
+[search]
+operation = "sale"                  # sale | rent
+property_types = ["apartamento"]    # what you ARE looking for, in the portals' own vocabulary
+city = "Bogotá, Colombia"           # appended to Google Maps / Street View fallback searches
+
+[filters]
+price_min = 0
+price_max = 800_000_000             # in your currency (COP here). 0 = no cap
+min_bedrooms = 2
+min_bathrooms = 1
+require_parking = false
+max_age_years = 30                  # building age; delete this line to ignore
+# property types to REJECT even if a portal sneaks them into results:
+exclude_types = ["casa", "house", "casa campestre", "lote", "local", "oficina"]
+# Zones/neighborhoods you want, by display name. URL slugs are derived
+# automatically (accents stripped, spaces -> dashes): "Chicó" -> "chico".
+zones = [
+    "Chapinero", "Teusaquillo", "Chicó", "Usaquén",          # center / north-east
+    "Suba", "Toberín", "Cedritos", "Cantalejo",              # north
+    "Modelia", "Hayuelos", "Fontibón",                       # west corridor
+]
+
+[filters.zone_slugs]                # only needed when a portal's slug disagrees
+# "Chicó" = "chico-bogota"          # with the automatic one
+
+[locale]
+language = "es"                     # viewer + CLI default language: en | es
+currency = "COP"                    # ISO 4217 code, drives price formatting
+locale = "es-CO"                    # number formatting locale (Intl.NumberFormat)
+price_shorthand_multiplier = 1_000_000   # typing "650" in the viewer's price box
+                                         # means 650,000,000. Use 1 for EUR/USD.
+phone_country_code = "57"           # prepended to bare 10-digit mobiles; "" disables
+
+[map]                               # optional — delete the section and the viewer
+center = [4.66, -74.07]             # auto-fits the map to your listings instead
+zoom = 12
+
+# Commute scoring: straight-line distance from every listing to each point of
+# interest, shown and filterable in the viewer. Add as many [[pois]] as you like.
+[[pois]]
+name = "Oficina"
+lat = 4.6585
+lng = -74.0935
+
+[notify]
+ntfy_topic = ""                     # e.g. "apthunt-ana-x7k2" enables free push
+                                    # alerts via https://ntfy.sh — pick a long,
+                                    # random topic name; anyone who knows it can
+                                    # read your alerts. Test: apthunt notify-test
+server = "https://ntfy.sh"
+notify_on = ["new", "price_drop"]   # any of: new, price_drop, removed
+
+[output]
+data_dir = "data"                   # listings.csv, history/, viewer config live here
+history_keep = 60                   # how many scrape snapshots to retain
+
+[tags.presets]                      # one-click tags in the viewer (name = color).
+"⭐ favorito" = "#b8860b"            # delete the section to use the built-in set.
+"visitar ya" = "#c0522d"
+"buen precio" = "#2f7d4f"
+"negociable" = "#2f6f9e"
+"remodelar" = "#8a5a2b"
+"a financiar" = "#5b6cbf"
+"dudas" = "#7a4ea3"
+
+# ============================================================================
+# PORTALS — which sites to scrape. Toggle builtins with enabled = true/false;
+# add ANY other site without writing code (see docs/ADDING_A_SITE.md).
+# ============================================================================
+
+# ---- Built-ins (Colombia) --------------------------------------------------
+
+[portals.fincaraiz]                 # richest source: price, m², age, stratum,
+enabled = true                      # garage, lat/lng — all in one request
+city_slug = "bogota"                # its URL: /venta/apartamentos/{city_slug}/{zone}
+max_pages = 3                       # per zone; keep low, be polite
+delay = 6                           # seconds between requests
+
+[portals.ciencuadras]
+enabled = true
+city_slug = "bogota"
+delay = 6
+
+[portals.properati]
+enabled = true
+city_slug = "bogota-d-c-colombia"
+delay = 6
+
+[portals.metrocuadrado]
+enabled = false                     # EXPERIMENTAL: renders client-side, needs
+                                    # `scrapling install` (real browser) and its
+                                    # CSS selectors are unverified.
+
+# ---- No-code custom portal (template, disabled) -----------------------------
+# Three engines cover most listing sites:
+#   next_data — site ships a <script id="__NEXT_DATA__"> JSON blob (Next.js)
+#   jsonld    — site ships schema.org <script type="application/ld+json">
+#   css       — last resort: CSS selectors over server-rendered cards
+# URL placeholders available: {zone} {page} {price_min} {price_max} {min_bedrooms}
+
+[portals.example_nextdata]
+enabled = false                     # flip to true once it parses (test first with:
+engine = "next_data"                #   apthunt test-adapter saved.html --portal example_nextdata)
+search_url = "https://portal.example/venta/{zone}?max={price_max}"
+pagination = "suffix"               # none | suffix | param
+page_suffix = "/pagina{page}"       # used when pagination = "suffix"
+# page_param = "page"               # used when pagination = "param"
+max_pages = 2
+delay = 6
+fetcher = "http"                    # http | browser (browser needs `scrapling install`)
+items_path = "props.pageProps.results.items"    # dotted path to the listings array
+url_prefix = "https://portal.example"           # prepended to relative links
+
+[portals.example_nextdata.fields]   # canonical field -> dotted path inside each item.
+title = "title"                     # "a|b" tries a then b (first non-empty wins);
+price = "price.amount"              # "=x" is the constant x.
+area_m2 = "m2"
+bedrooms = "bedrooms|rooms"
+bathrooms = "bathrooms"
+source_url = "link"
+lat = "latitude"
+lng = "longitude"
+image_url = "img"
+
+# jsonld engine: usually just search_url + delay — the schema.org Product /
+#   RealEstateListing mapping is built in. See examples/portal-jsonld.toml.
+# css engine: add  items = "div.result-card"  and selectors per field, e.g.
+#   title = "h2.card-title::text"   source_url = "a.card-link::attr(href)"
+#   See examples/portal-css.toml.

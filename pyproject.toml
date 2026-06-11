@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apthunt"
+version = "2.0.0"
+description = "Self-hosted home-hunting pipeline: scrape listing portals politely, normalize, filter, map, and track price drops — any city, any currency."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["real-estate", "scraping", "apartment", "housing", "self-hosted"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
+dependencies = [
+    "scrapling[fetchers]>=0.4",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.urls]
+Homepage = "https://github.com/jvergelc03/apthunt"
+
+[project.scripts]
+apthunt = "apthunt:main"
+
+[tool.setuptools]
+py-modules = ["apthunt"]
+packages = ["core", "portals"]
