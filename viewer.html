@@ -1,0 +1,644 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caza Apartamentos · Bogotá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --paper:#f5f0e6; --paper-2:#efe8d9; --ink:#211d18; --ink-soft:#5b534a;
+    --line:#d9cfbb; --clay:#c0522d; --clay-d:#9c3f20; --green:#3f6b4f;
+    --card:#fffdf7; --shadow:0 1px 0 #e4dcc9,0 12px 30px -18px rgba(33,29,24,.35);
+    --good:#2f7d4f; --good-bg:#e6f0e8; --high:#b4472f; --high-bg:#f4e4de; --warn:#b8860b;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}   /* beat class display rules (.grid/.more) when toggling views */
+  html,body{margin:0}
+  body{
+    font-family:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
+    background:var(--paper); color:var(--ink);
+    background-image:radial-gradient(circle at 1px 1px,rgba(33,29,24,.05) 1px,transparent 0);
+    background-size:22px 22px;
+  }
+  a{color:inherit}
+  /* ---- app bar ---- */
+  .appbar{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:18px;
+    background:var(--ink);color:var(--paper);padding:11px 22px;height:60px;
+    box-shadow:0 8px 24px -16px rgba(0,0,0,.6)}
+  .brand{font-family:"Fraunces",serif;font-weight:900;font-size:20px;letter-spacing:-.4px;white-space:nowrap}
+  .brand b{color:var(--clay)}
+  .tabs{display:flex;gap:4px;background:#2c2722;border:1px solid #46403a;border-radius:10px;padding:4px}
+  .tab{font:inherit;font-size:13px;font-weight:600;color:#cfc6b6;background:transparent;border:0;
+    padding:7px 16px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .tab.active{background:var(--clay);color:#fff}
+  .bar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .savebadge{font-size:12px;color:#e7b84b;font-weight:600;white-space:nowrap}
+  button.btn{font-family:inherit;font-weight:600;font-size:12.5px;border:0;border-radius:8px;
+    padding:9px 13px;cursor:pointer;background:var(--clay);color:#fff}
+  button.btn.ghost{background:transparent;border:1px solid #5b544c;color:#e9e2d4}
+  button.btn.pulse{box-shadow:0 0 0 0 rgba(192,82,45,.7);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(192,82,45,0)}100%{box-shadow:0 0 0 0 rgba(192,82,45,0)}}
+  /* ---- layout ---- */
+  .wrap{display:grid;grid-template-columns:288px 1fr;align-items:start}
+  aside{background:var(--ink);color:var(--paper);padding:20px 20px 40px;position:sticky;top:60px;
+    height:calc(100vh - 60px);overflow-y:auto}
+  .filter{margin-top:18px}
+  .filter h3{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#b9b0a2;margin:0 0 8px;font-weight:600}
+  .scrollbox{max-height:150px;overflow:auto;padding-right:4px}
+  label.chk{display:block;font-size:13px;margin:4px 0;cursor:pointer;color:#e9e2d4}
+  label.chk input{margin-right:8px;accent-color:var(--clay)}
+  .range{display:flex;gap:8px}
+  .range input,select,.search input,.f-num{
+    width:100%;background:#2c2722;border:1px solid #46403a;color:var(--paper);
+    border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px}
+  select option{color:#111}
+  .small{font-size:11px;color:#9a9285;margin-top:5px;line-height:1.4}
+  .clearbtn{margin-top:16px;width:100%;background:transparent;border:1px solid #5b544c;color:#e9e2d4;
+    border-radius:8px;padding:9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .clearbtn:hover{border-color:var(--clay);color:#fff}
+  /* ---- main ---- */
+  main{padding:22px 28px 70px;min-width:0}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-width:118px;box-shadow:var(--shadow)}
+  .stat .n{font-family:"Fraunces",serif;font-weight:900;font-size:24px;line-height:1.05}
+  .stat .l{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-soft);margin-top:4px}
+  .sortbar{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-soft)}
+  .sortbar select{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
+  /* ---- grid ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    box-shadow:var(--shadow);display:flex;flex-direction:column}
+  .thumbwrap{position:relative;height:158px;background:var(--paper-2);overflow:hidden}
+  .thumbwrap::before{content:"🏢";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#c8bda6;z-index:0}
+  img.thumb{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
+  .badges{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+  .pill{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    padding:4px 8px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .pill.prospect{background:var(--green);color:#fff}
+  .pill.src{background:rgba(33,29,24,.78);color:#fff}
+  .pill.deal{position:absolute;top:10px;right:10px;background:var(--good);color:#fff;left:auto;z-index:2}
+  .body{padding:13px 15px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .ttl{font-family:"Fraunces",serif;font-weight:600;font-size:16.5px;line-height:1.18;margin:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .loc{font-size:12px;color:var(--ink-soft)}
+  .price{font-family:"Fraunces",serif;font-weight:900;font-size:21px;color:var(--clay-d);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .ppm{font-family:"Hanken Grotesk";font-weight:700;font-size:12.5px;padding:2px 7px;border-radius:6px;background:var(--paper-2);color:var(--ink-soft)}
+  .ppm.good{background:var(--good-bg);color:var(--good)}
+  .ppm.high{background:var(--high-bg);color:var(--high)}
+  .admin{font-family:"Hanken Grotesk";font-weight:500;font-size:11.5px;color:var(--ink-soft)}
+  .specs{display:flex;flex-wrap:wrap;gap:6px}
+  .spec{font-size:11.5px;background:var(--paper-2);border:1px solid var(--line);padding:3px 8px;border-radius:7px}
+  .links{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:6px}
+  a.lk{flex:1 1 auto;text-align:center;text-decoration:none;font-size:12px;font-weight:600;
+    padding:8px 6px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#fff;white-space:nowrap}
+  a.lk:hover{border-color:var(--clay);color:var(--clay-d)}
+  a.lk.primary{background:var(--clay);color:#fff;border-color:var(--clay)}
+  a.lk.wa{background:#1f8a4c;color:#fff;border-color:#1f8a4c}
+  a.lk.disabled{opacity:.4;pointer-events:none}
+  .statusrow{display:flex;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:9px}
+  .statusrow span{font-size:11px;color:var(--ink-soft)}
+  .statusrow select{flex:1;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:12px}
+  .note{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:12px;color:var(--ink)}
+  .note::placeholder{color:#b3a892}
+  .tagrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .tag-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#fff;padding:2px 8px;border-radius:6px;line-height:1.5;white-space:nowrap}
+  .tag-chip b{cursor:pointer;font-weight:700;opacity:.8;font-size:13px;line-height:1}
+  .tag-chip b:hover{opacity:1}
+  .tag-add{flex:1;min-width:96px;background:var(--paper);border:1px dashed var(--line);border-radius:6px;padding:4px 8px;font:inherit;font-size:11.5px;color:var(--ink)}
+  .tag-add::placeholder{color:#b3a892}
+  .tagrow select.tag-pre{flex:0 0 auto;width:auto;background:var(--paper);border:1px dashed var(--line);
+    border-radius:6px;padding:4px 6px;font:inherit;font-size:11px;color:var(--ink-soft);cursor:pointer}
+  .tagrow-sm{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .tagrow-sm .tag-chip{font-size:10px;padding:1px 6px}
+  .tagf{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;margin:0 5px 6px 0;border-radius:7px;border:1px solid;cursor:pointer;user-select:none}
+  .empty code{background:var(--paper-2);padding:1px 5px;border-radius:5px;font-size:12px}
+  .more{display:block;margin:22px auto 0;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:11px 22px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:var(--shadow)}
+  /* ---- table ---- */
+  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  thead th{position:sticky;top:0;background:var(--paper-2);text-align:left;padding:10px 12px;
+    font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);white-space:nowrap}
+  thead th.srt{cursor:pointer;user-select:none}
+  thead th.srt:hover{color:var(--clay-d)}
+  tbody td{padding:9px 12px;border-bottom:1px solid #efe7d6;vertical-align:middle}
+  tbody tr:hover{background:#fbf7ee}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.ttl a{font-weight:600;text-decoration:none}
+  td.ttl a:hover{color:var(--clay-d)}
+  .tag{font-size:11px;padding:2px 6px;border-radius:5px;background:var(--paper-2);color:var(--ink-soft)}
+  .tag.good{background:var(--good-bg);color:var(--good)}
+  .tag.high{background:var(--high-bg);color:var(--high)}
+  td select{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-size:12px}
+  /* ---- map ---- */
+  #map{height:calc(100vh - 200px);min-height:460px;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .leaflet-popup-content{font-family:"Hanken Grotesk",sans-serif;margin:11px 13px}
+  .pp-ttl{font-family:"Fraunces",serif;font-weight:600;font-size:14px;margin-bottom:3px}
+  .pp-price{color:var(--clay-d);font-weight:800;font-size:15px}
+  .pp-link{display:inline-block;margin-top:6px;color:var(--clay-d);font-weight:700;text-decoration:none}
+  .empty{padding:60px;text-align:center;color:var(--ink-soft);font-size:15px}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#bcae93;border-radius:9px}
+  aside ::-webkit-scrollbar-thumb{background:#46403a}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static;height:auto}}
+</style>
+
+<header class="appbar">
+  <div class="brand">Caza <b>Apartamentos</b></div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-view="grid">▦ Tarjetas</button>
+    <button class="tab" data-view="table">☰ Tabla</button>
+    <button class="tab" data-view="map">📍 Mapa</button>
+  </div>
+  <div class="bar-right">
+    <span class="savebadge" id="savebadge"></span>
+    <button class="btn ghost" onclick="document.getElementById('file').click()">Cargar CSV</button>
+    <button class="btn" id="export">Exportar CSV</button>
+    <input id="file" type="file" accept=".csv" hidden>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside>
+    <div class="filter search">
+      <h3>Buscar</h3>
+      <input id="q" placeholder="título, barrio, dirección…">
+    </div>
+
+    <div class="filter">
+      <h3>Zona</h3>
+      <div class="scrollbox" id="zones"></div>
+    </div>
+
+    <div class="filter">
+      <h3>Precio de venta (COP)</h3>
+      <div class="range">
+        <input id="pmin" type="number" placeholder="mín · 400 = 400M">
+        <input id="pmax" type="number" placeholder="máx · 650 = 650M">
+      </div>
+      <div class="small">Cifras pequeñas se leen en millones: 650 = $650.000.000.</div>
+    </div>
+
+    <div class="filter">
+      <h3>$/m² máximo</h3>
+      <input id="ppmmax" class="f-num" type="number" placeholder="ej. 6 (=6M) o 6000000">
+    </div>
+
+    <div class="filter">
+      <h3>Área mínima (m²)</h3>
+      <input id="amin" class="f-num" type="number" placeholder="ej. 60">
+    </div>
+
+    <div class="filter">
+      <h3>Habitaciones (mín)</h3>
+      <select id="beds">
+        <option value="0">Cualquiera</option><option>1</option><option>2</option>
+        <option>3</option><option>4</option>
+      </select>
+    </div>
+
+    <div class="filter">
+      <h3>Baños (mín)</h3>
+      <select id="baths">
+        <option value="0">Cualquiera</option><option>1</option><option>2</option>
+        <option>3</option>
+      </select>
+    </div>
+
+    <div class="filter">
+      <h3>Antigüedad máx (años)</h3>
+      <input id="agemax" class="f-num" type="number" placeholder="ej. 30">
+    </div>
+
+    <div class="filter">
+      <h3>Estrato</h3>
+      <div id="estratos"></div>
+    </div>
+
+    <div class="filter">
+      <h3>Fuente</h3>
+      <div id="sources"></div>
+    </div>
+
+    <div class="filter">
+      <h3>Requisitos</h3>
+      <label class="chk"><input type="checkbox" id="fparking">Parqueadero</label>
+      <label class="chk"><input type="checkbox" id="fnew">Solo nuevos del último CSV</label>
+    </div>
+
+    <div class="filter">
+      <h3>Adquisición</h3>
+      <select id="facq">
+        <option value="">Todas</option>
+        <option value="for_sale">En venta</option>
+        <option value="prospect">Prospecto (llamar)</option>
+      </select>
+    </div>
+
+    <div class="filter">
+      <h3>Estado del vendedor</h3>
+      <select id="fseller">
+        <option value="">Todos</option>
+        <option value="to_contact">Por contactar</option>
+        <option value="open_to_sell">Abierto a vender</option>
+        <option value="negotiating">Negociando</option>
+        <option value="not_selling">No vende</option>
+        <option value="unknown">Desconocido</option>
+      </select>
+    </div>
+
+    <div class="filter">
+      <h3>Estado</h3>
+      <select id="fstatus">
+        <option value="__active" selected>Activos (sin descartados)</option>
+        <option value="">Todos</option>
+        <option value="new">Nuevo</option>
+        <option value="to_visit">Por visitar</option>
+        <option value="visited">Visitado</option>
+        <option value="offer">Oferta</option>
+        <option value="discarded">Descartado</option>
+      </select>
+    </div>
+
+    <div class="filter">
+      <h3>Etiquetas</h3>
+      <div id="tagfilter"></div>
+    </div>
+
+    <button class="clearbtn" id="clear">Limpiar filtros</button>
+    <button class="clearbtn" id="wipe" style="margin-top:8px" title="Olvida estados, notas, etiquetas y el historial de 'nuevos' guardados en este navegador">Borrar memoria del navegador</button>
+    <div class="small">Tus cambios de <b>Estado</b>, <b>¿Venden?</b>, notas y etiquetas se <b>guardan solos en este navegador</b> y se re-aplican al cargar cualquier CSV (incluso uno recién scrapeado). <b>Exportar CSV</b> es tu respaldo portable.</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="stats" id="stats"></div>
+      <div class="sortbar">
+        Ordenar
+        <select id="sort">
+          <option value="ppm_asc">$/m² ↑ (mejor valor)</option>
+          <option value="ppm_desc">$/m² ↓</option>
+          <option value="price_asc">Precio ↑</option>
+          <option value="price_desc">Precio ↓</option>
+          <option value="area_desc">Área ↓</option>
+          <option value="beds_desc">Habitaciones ↓</option>
+          <option value="date_desc">Más recientes</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <button class="more" id="more" hidden>Mostrar más</button>
+    <div class="tablewrap" id="tablewrap" hidden><table id="table"></table></div>
+    <div id="map" hidden></div>
+  </main>
+</div>
+
+<script>
+/* ---------- CSV parse / serialize ---------- */
+function parseCSV(text){
+  const rows=[]; let row=[], field="", i=0, q=false;
+  while(i<text.length){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else q=false; } else field+=c; }
+    else{
+      if(c==='"') q=true;
+      else if(c===','){ row.push(field); field=""; }
+      else if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=""; }
+      else if(c==='\r'){} else field+=c;
+    }
+    i++;
+  }
+  if(field.length||row.length){ row.push(field); rows.push(row); }
+  const head=rows.shift().map(h=>h.trim());
+  return rows.filter(r=>r.length>1).map(r=>{ const o={}; head.forEach((h,k)=>o[h]=(r[k]??"").trim()); return o; });
+}
+function toCSV(items){
+  const cols=Object.keys(items[0]);
+  const esc=v=>{ v=(v==null?"":String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  return cols.join(",")+"\n"+items.map(o=>cols.map(c=>esc(o[c])).join(",")).join("\n");
+}
+const fmt = n => "$"+Number(n||0).toLocaleString("es-CO");
+const fmtM = n => { n=+n||0; return n>=1e9?"$"+(n/1e9).toFixed(n>=1e10?0:2)+"B":n>=1e6?"$"+(n/1e6).toFixed(0)+"M":fmt(n); };
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n=+v; return Number.isFinite(n)&&v!==""&&v!=null?n:null; };
+const median = a => { if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2); };
+
+/* ---------- state ---------- */
+let DATA=[], VIEW="grid", DIRTY=false, gridShown=0, MAP=null, MARKERS=null, mapReady=false;
+const SELECTED_TAGS=new Set();
+const PAGE=60;
+const $=id=>document.getElementById(id);
+
+/* ---------- browser persistence (localStorage) ----------
+   Edits (status / seller_status / notes / tags) are saved per listing id the
+   moment you make them, and re-applied on every CSV load — so closing the tab
+   or re-scraping never loses your work. Export CSV remains the portable backup. */
+const LS_EDITS="apthunt_edits_v1", LS_SEEN="apthunt_seen_v1", LS_NEW="apthunt_new_v1";
+const lsGet=(k,fb)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?fb:v; }catch(e){ return fb; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let EDITS=lsGet(LS_EDITS,{});
+let NEW_IDS=new Set();
+function saveEdit(d){
+  EDITS[d.id]={status:d.status||"new",seller_status:d.seller_status||"unknown",notes:d.notes||"",tags:d.tags||""};
+  lsSet(LS_EDITS,EDITS);
+}
+
+/* ---------- filter option builders ---------- */
+function checks(host, values, cls, label){
+  $(host).innerHTML = values.map(v=>
+    `<label class="chk"><input type="checkbox" class="${cls}" value="${esc(v)}">${label?label(v):esc(v)}</label>`).join("");
+  document.querySelectorAll("."+cls).forEach(el=>el.addEventListener("change",resetRender));
+}
+function buildOptions(){
+  checks("zones",[...new Set(DATA.map(d=>d.zone).filter(Boolean))].sort(),"zone");
+  checks("estratos",[...new Set(DATA.map(d=>d.estrato).filter(e=>e&&e!=="0"))].sort(),"estrato",e=>"Estrato "+esc(e));
+  checks("sources",[...new Set(DATA.map(d=>d.source).filter(Boolean))].sort(),"src");
+}
+
+/* ---------- filtering / sorting ---------- */
+function getFilters(){
+  const checked=cls=>[...document.querySelectorAll("."+cls+":checked")].map(e=>e.value);
+  const M=v=>{ v=+v||0; return v&&v<10000?v*1e6:v; };   // "650" means $650M
+  const ageRaw=$("agemax").value;
+  return { q:$("q").value.toLowerCase().trim(), zones:checked("zone"), estratos:checked("estrato"),
+    sources:checked("src"), pmin:M($("pmin").value), pmax:M($("pmax").value)||Infinity,
+    ppmmax:M($("ppmmax").value)||Infinity, amin:+$("amin").value||0, beds:+$("beds").value,
+    baths:+$("baths").value, agemax:ageRaw===""?null:+ageRaw, onlyNew:$("fnew").checked,
+    parking:$("fparking").checked, acq:$("facq").value, seller:$("fseller").value, status:$("fstatus").value };
+}
+function applyFilters(){
+  const f=getFilters();
+  return DATA.filter(d=>{
+    const ppm=num(d.price_per_m2), price=num(d.price_cop), area=+d.area_m2||0;
+    if(f.q){ const hay=(d.title+" "+d.neighborhood+" "+d.address+" "+d.zone).toLowerCase(); if(!hay.includes(f.q)) return false; }
+    if(f.zones.length && !f.zones.includes(d.zone)) return false;
+    if(f.estratos.length && !f.estratos.includes(d.estrato)) return false;
+    if(f.sources.length && !f.sources.includes(d.source)) return false;
+    if(price!=null && (price<f.pmin||price>f.pmax)) return false;   // priceless prospects pass
+    if(ppm!=null && ppm>f.ppmmax) return false;
+    if(f.amin && area<f.amin) return false;
+    if(f.beds && (+d.bedrooms||0)<f.beds) return false;
+    if(f.baths && (+d.bathrooms||0)<f.baths) return false;
+    if(f.agemax!=null && d.age_years!=="" && d.age_years!=null && +d.age_years>f.agemax) return false;
+    if(f.onlyNew && !NEW_IDS.has(d.id)) return false;
+    if(f.parking && d.parking!=="1") return false;
+    if(f.acq && (d.acquisition_type||"for_sale")!==f.acq) return false;
+    if(f.seller && (d.seller_status||"unknown")!==f.seller) return false;
+    const st=d.status||"new";
+    if(f.status==="__active"){ if(st==="discarded") return false; }
+    else if(f.status && st!==f.status) return false;
+    if(SELECTED_TAGS.size){ const t=tagsOf(d); if(![...SELECTED_TAGS].some(x=>t.includes(x))) return false; }
+    return true;
+  });
+}
+function sortList(list){
+  const by={ price_asc:(a,b)=>(+a.price_cop||1/0)-(+b.price_cop||1/0), price_desc:(a,b)=>(+b.price_cop||0)-(+a.price_cop||0),
+    ppm_asc:(a,b)=>((+a.price_per_m2)||1/0)-((+b.price_per_m2)||1/0), ppm_desc:(a,b)=>((+b.price_per_m2)||0)-((+a.price_per_m2)||0),
+    area_desc:(a,b)=>(+b.area_m2||0)-(+a.area_m2||0), beds_desc:(a,b)=>(+b.bedrooms||0)-(+a.bedrooms||0),
+    date_desc:(a,b)=>(b.date_found||"").localeCompare(a.date_found||"") };
+  return [...list].sort(by[$("sort").value]||by.ppm_asc);
+}
+
+/* ---------- value rating (vs filtered median $/m²) ---------- */
+let MED_PPM=0;
+function ppmClass(d){ const p=num(d.price_per_m2); if(!p||!MED_PPM) return ""; if(p<=MED_PPM*0.85) return "good"; if(p>=MED_PPM*1.2) return "high"; return ""; }
+
+/* ---------- labels ---------- */
+const STATUS_LABEL={new:"Nuevo",to_visit:"Por visitar",visited:"Visitado",offer:"Oferta",discarded:"Descartado"};
+const SELLER_LABEL={unknown:"Desconocido",to_contact:"Por contactar",open_to_sell:"Abierto a vender",negotiating:"Negociando",not_selling:"No vende"};
+const selOpts=(map,cur)=>Object.keys(map).map(k=>`<option value="${k}" ${cur===k?"selected":""}>${map[k]}</option>`).join("");
+
+/* ---------- tags (name -> deterministic color; stored comma-separated in d.tags) ---------- */
+const TAG_PALETTE=["#c0522d","#3f6b4f","#2f6f9e","#8a5a2b","#7a4ea3","#b8860b","#9c3f20","#2f7d4f","#b4472f","#5b6cbf","#a3792b","#476b8a"];
+/* Premade etiquetas: one click on the card's "+ etiqueta ▾" dropdown. Fixed colors. */
+const PRESET_TAGS={
+  "⭐ favorito":"#b8860b", "visitar ya":"#c0522d", "buen precio":"#2f7d4f",
+  "negociable":"#2f6f9e", "remodelar":"#8a5a2b", "a financiar":"#5b6cbf", "dudas":"#7a4ea3"
+};
+function tagColor(name){ if(PRESET_TAGS[name]) return PRESET_TAGS[name];
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0; return TAG_PALETTE[h%TAG_PALETTE.length]; }
+function tagsOf(d){ return (d.tags||"").split(",").map(s=>s.trim()).filter(Boolean); }
+function tagChip(name,removable,id){ return `<span class="tag-chip" style="background:${tagColor(name)}">${esc(name)}${removable?` <b data-tag="${esc(name)}" onclick="removeTag('${id}',this.dataset.tag)">×</b>`:""}</span>`; }
+function addTag(id,name){ name=(name||"").trim().replace(/,/g,""); if(!name) return; const d=DATA.find(x=>x.id===id); if(!d) return;
+  const t=tagsOf(d); if(!t.includes(name)){ t.push(name); d.tags=t.join(", "); saveEdit(d); markDirty(); render(); } }
+function removeTag(id,name){ const d=DATA.find(x=>x.id===id); if(!d) return; d.tags=tagsOf(d).filter(x=>x!==name).join(", "); saveEdit(d); markDirty(); render(); }
+function allTags(){ const s=new Set(); DATA.forEach(d=>tagsOf(d).forEach(t=>s.add(t))); return [...s].sort((a,b)=>a.localeCompare(b)); }
+function toggleTagFilter(name){ SELECTED_TAGS.has(name)?SELECTED_TAGS.delete(name):SELECTED_TAGS.add(name); resetRender(); }
+function buildTagFilter(){
+  const tags=allTags();
+  $("tagfilter").innerHTML = tags.length
+    ? tags.map(t=>{ const on=SELECTED_TAGS.has(t), c=tagColor(t);
+        return `<span class="tagf" data-tag="${esc(t)}" onclick="toggleTagFilter(this.dataset.tag)" style="background:${on?c:"transparent"};border-color:${c};color:${on?"#fff":"#e9e2d4"}">${esc(t)}</span>`; }).join("")
+    : `<div class="small">Añade etiquetas en las tarjetas (campo “+ etiqueta”) para filtrarlas aquí.</div>`;
+}
+
+/* ---------- card ---------- */
+function card(d){
+  const prospect=d.acquisition_type==="prospect", price=num(d.price_cop), ppm=num(d.price_per_m2);
+  const tel=d.contact_phone?`tel:+${esc(d.contact_phone)}`:"", wa=d.contact_phone?`https://wa.me/${esc(d.contact_phone)}`:"";
+  const cls=ppmClass(d);
+  const thumb=d.image_url
+    ? `<img class="thumb" loading="lazy" src="${esc(d.image_url)}" alt="" onerror="this.style.display='none'">`
+    : "";
+  const specs=[d.bedrooms&&`${esc(d.bedrooms)} hab`, d.bathrooms&&`${esc(d.bathrooms)} baños`,
+    d.area_m2&&`${esc(d.area_m2)} m²`, d.estrato&&d.estrato!=="0"&&`Estrato ${esc(d.estrato)}`,
+    d.parking==="1"&&"Parqueadero", (+d.age_years)&&`${esc(d.age_years)} años`]
+    .filter(Boolean).map(s=>`<span class="spec">${s}</span>`).join("");
+  const ppmTag=ppm?`<span class="ppm ${cls}">${fmt(ppm)}/m²</span>`:"";
+  const admin=(+d.admin_cop)?`<span class="admin">+ ${fmt(d.admin_cop)} admin</span>`:"";
+  const priceLine=price!=null
+    ? `<div class="price">${fmtM(price)} ${ppmTag} ${admin}</div>`
+    : `<div class="price" style="font-size:16px">Precio a consultar ${admin}</div>`;
+  const primary=prospect
+    ? (tel?`<a class="lk primary" href="${tel}">Llamar — ¿venden? 📞</a>`:`<a class="lk primary disabled">Sin teléfono</a>`)
+    : (d.source_url?`<a class="lk primary" href="${esc(d.source_url)}" target="_blank" rel="noopener">Ver / fotos ↗</a>`:"");
+  const waLink=(!prospect&&wa)?`<a class="lk wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:"";
+  const seller=prospect?`<div class="statusrow"><span>¿Venden?</span>
+      <select onchange="setSeller('${d.id}',this.value)">${selOpts(SELLER_LABEL,d.seller_status||"unknown")}</select></div>`:"";
+  return `<article class="card">
+    <div class="thumbwrap">${thumb}
+      <div class="badges"><span class="pill ${prospect?"prospect":""}">${prospect?"Prospecto":"En venta"}</span>
+        <span class="pill src">${esc(d.source||"")}</span>${NEW_IDS.has(d.id)?'<span class="pill" style="background:#e7b84b">Nuevo</span>':""}</div>
+      ${cls==="good"?'<span class="pill deal">buen $/m²</span>':""}
+    </div>
+    <div class="body">
+      <h3 class="ttl">${esc(d.title||"(sin título)")}</h3>
+      <div class="loc">${esc([d.neighborhood,d.zone].filter(Boolean).join(" · "))}${d.address?" — "+esc(d.address):""}</div>
+      ${priceLine}
+      <div class="specs">${specs}</div>
+      <div class="links">${primary}
+        <a class="lk" href="${esc(d.maps_url)}" target="_blank" rel="noopener">Mapa 📍</a>
+        <a class="lk" href="${esc(d.streetview_url)}" target="_blank" rel="noopener">Street View</a>${waLink}</div>
+      ${seller}
+      <div class="statusrow"><span>Estado</span>
+        <select onchange="setStatus('${d.id}',this.value)">${selOpts(STATUS_LABEL,d.status||"new")}</select></div>
+      <div class="tagrow">${tagsOf(d).map(t=>tagChip(t,true,d.id)).join("")}<select class="tag-pre" onchange="if(this.value){addTag('${d.id}',this.value);this.value='';}"><option value="">+ etiqueta ▾</option>${Object.keys(PRESET_TAGS).filter(t=>!tagsOf(d).includes(t)).map(t=>`<option>${esc(t)}</option>`).join("")}</select><input class="tag-add" placeholder="otra…" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag('${d.id}',this.value);this.value='';}"></div>
+      <input class="note" value="${esc(d.notes||"")}" placeholder="📝 nota…" onchange="setNote('${d.id}',this.value)">
+    </div>
+  </article>`;
+}
+
+/* ---------- table ---------- */
+function tableRow(d){
+  const ppm=num(d.price_per_m2), cls=ppmClass(d), price=num(d.price_cop);
+  const link=d.source_url?`<a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(d.title||"(sin título)")}</a>`:esc(d.title||"(sin título)");
+  return `<tr>
+    <td>${esc(d.zone||"")}</td>
+    <td class="ttl">${link}<div style="font-size:11px;color:var(--ink-soft)">${esc(d.neighborhood||"")}</div>${tagsOf(d).length?`<div class="tagrow-sm">${tagsOf(d).map(t=>tagChip(t,false)).join("")}</div>`:""}</td>
+    <td class="num">${price!=null?fmtM(price):"—"}</td>
+    <td class="num">${ppm?`<span class="tag ${cls}">${fmt(ppm)}</span>`:"—"}</td>
+    <td class="num">${esc(d.bedrooms||"")}</td>
+    <td class="num">${esc(d.bathrooms||"")}</td>
+    <td class="num">${esc(d.area_m2||"")}</td>
+    <td class="num">${d.estrato&&d.estrato!=="0"?esc(d.estrato):"—"}</td>
+    <td class="num">${d.age_years!==""&&d.age_years!=null?esc(d.age_years):"—"}</td>
+    <td>${esc(d.source||"")}</td>
+    <td><select onchange="setStatus('${d.id}',this.value)">${selOpts(STATUS_LABEL,d.status||"new")}</select></td>
+  </tr>`;
+}
+function renderTable(list){
+  const head=`<thead><tr><th>Zona</th><th>Inmueble</th>
+    <th class="srt num" data-s="price_asc">Precio</th><th class="srt num" data-s="ppm_asc">$/m²</th>
+    <th class="num">Hab</th><th class="num">Baños</th><th class="srt num" data-s="area_desc">m²</th>
+    <th class="num">Estr</th><th class="num">Antig</th><th>Fuente</th><th>Estado</th></tr></thead>`;
+  $("table").innerHTML=head+`<tbody>${list.map(tableRow).join("")}</tbody>`;
+  document.querySelectorAll("th.srt").forEach(th=>th.onclick=()=>{
+    const s=th.dataset.s; $("sort").value=(s==="price_asc"&&$("sort").value==="price_asc")?"price_desc":s; render(); });
+}
+
+/* ---------- map ---------- */
+function renderMap(list){
+  if(!window.L){ $("map").innerHTML='<div class="empty">No se pudo cargar el mapa (sin conexión a Leaflet).</div>'; return; }
+  if(!MAP){ MAP=L.map("map").setView([4.66,-74.07],12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
+    MARKERS=L.layerGroup().addTo(MAP); }
+  MARKERS.clearLayers(); const pts=[];
+  list.forEach(d=>{ const la=num(d.lat), ln=num(d.lng); if(la==null||ln==null||(la===0&&ln===0)) return;
+    pts.push([la,ln]); const ppm=num(d.price_per_m2), price=num(d.price_cop);
+    const cls=ppmClass(d);   // color the pin by value vs the filtered median $/m²
+    const col=cls==="good"?"#2f7d4f":cls==="high"?"#b4472f":"#c0522d";
+    const html=`<div class="pp-ttl">${esc(d.title||"(sin título)")}</div>
+      <div class="pp-price">${price!=null?fmtM(price):"Precio a consultar"}${ppm?` · ${fmt(ppm)}/m²`:""}</div>
+      <div style="font-size:12px;color:#5b534a">${esc([d.neighborhood,d.zone].filter(Boolean).join(" · "))}</div>
+      ${d.source_url?`<a class="pp-link" href="${esc(d.source_url)}" target="_blank" rel="noopener">Ver / fotos ↗</a>`:""}`;
+    L.circleMarker([la,ln],{radius:8,weight:2,color:"#fff",fillColor:col,fillOpacity:.95}).bindPopup(html).addTo(MARKERS); });
+  if(pts.length && !mapReady){ MAP.fitBounds(pts,{padding:[30,30],maxZoom:14}); mapReady=true; }
+  setTimeout(()=>MAP.invalidateSize(),0);
+  $("map").dataset.count=pts.length;
+}
+
+/* ---------- edits ---------- */
+function setStatus(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.status=v; saveEdit(d); markDirty(); render();} }
+function setSeller(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.seller_status=v; saveEdit(d); markDirty(); render();} }
+function setNote(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.notes=v; saveEdit(d); markDirty();} }
+function markDirty(){ DIRTY=true; $("savebadge").textContent="✓ guardado en este navegador"; }
+
+/* ---------- render ---------- */
+function render(){
+  buildTagFilter();
+  if(!DATA.length){
+    $("stats").innerHTML="";
+    $("grid").innerHTML=`<div class="empty">Carga tu <b>listings.csv</b> con el botón <b>Cargar CSV</b> ↑<br><span style="font-size:13px">o sirve la carpeta (<code>python -m http.server</code>) y se carga solo.</span></div>`;
+    $("table").innerHTML=""; $("more").hidden=true;
+    return;
+  }
+  const list=sortList(applyFilters());
+  const forSale=list.filter(d=>num(d.price_cop)!=null);
+  const ppms=forSale.map(d=>num(d.price_per_m2)).filter(Boolean);
+  MED_PPM=median(ppms);
+  const prices=forSale.map(d=>num(d.price_cop)).filter(Boolean);
+  const toCall=list.filter(d=>d.acquisition_type==="prospect"&&(d.seller_status||"unknown")==="to_contact").length;
+  $("stats").innerHTML=`
+    <div class="stat"><div class="n">${list.length}</div><div class="l">Resultados</div></div>
+    <div class="stat"><div class="n">${prices.length?fmtM(median(prices)):"—"}</div><div class="l">Precio mediano</div></div>
+    <div class="stat"><div class="n">${MED_PPM?fmt(MED_PPM):"—"}</div><div class="l">$/m² mediano</div></div>
+    <div class="stat"><div class="n">${ppms.length?fmt(Math.min(...ppms)):"—"}</div><div class="l">Mejor $/m²</div></div>
+    <div class="stat"><div class="n">${toCall}</div><div class="l">Por llamar</div></div>
+    ${NEW_IDS.size?`<div class="stat"><div class="n">${list.filter(d=>NEW_IDS.has(d.id)).length}</div><div class="l">Nuevos</div></div>`:""}`;
+
+  if(VIEW==="grid"){
+    if(!gridShown) gridShown=PAGE;
+    const slice=list.slice(0,gridShown);
+    $("grid").innerHTML = list.length ? slice.map(card).join("") : `<div class="empty">No hay apartamentos con esos filtros.</div>`;
+    $("more").hidden = gridShown>=list.length;
+    $("more").textContent = `Mostrar más (${Math.min(PAGE,list.length-gridShown)} de ${list.length-gridShown})`;
+  } else if(VIEW==="table"){
+    if(list.length) renderTable(list); else $("table").innerHTML=`<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>`;
+  } else if(VIEW==="map"){
+    renderMap(list);
+  }
+}
+function resetRender(){ gridShown=PAGE; render(); }
+
+/* ---------- views ---------- */
+function setView(v){
+  VIEW=v;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+  $("grid").hidden=v!=="grid"; $("more").hidden=v!=="grid"||gridShown>=applyFilters().length;
+  $("tablewrap").hidden=v!=="table"; $("map").hidden=v!=="map";
+  render();
+}
+
+/* ---------- wiring ---------- */
+["q","pmin","pmax","ppmmax","amin","beds","baths","agemax","fparking","fnew","facq","fseller","fstatus"].forEach(id=>$(id).addEventListener("input",resetRender));
+$("sort").addEventListener("change",render);
+$("more").addEventListener("click",()=>{ gridShown+=PAGE; render(); });
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+$("clear").addEventListener("click",()=>{
+  ["q","pmin","pmax","ppmmax","amin","agemax"].forEach(id=>$(id).value="");
+  ["beds","baths","facq","fseller"].forEach(id=>$(id).value="");
+  $("fstatus").value="__active";
+  $("fparking").checked=false; $("fnew").checked=false;
+  document.querySelectorAll(".zone:checked,.estrato:checked,.src:checked").forEach(e=>e.checked=false);
+  SELECTED_TAGS.clear();
+  resetRender();
+});
+$("wipe").addEventListener("click",()=>{
+  if(!confirm("¿Olvidar los estados, notas, etiquetas y el historial de 'nuevos' guardados en este navegador?\n(El CSV cargado no se toca; exporta antes si quieres respaldo.)")) return;
+  localStorage.removeItem(LS_EDITS); localStorage.removeItem(LS_SEEN); localStorage.removeItem(LS_NEW);
+  EDITS={}; NEW_IDS=new Set(); $("savebadge").textContent=""; render();
+});
+$("file").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ load(parseCSV(r.result)); }; r.readAsText(f);
+});
+$("export").addEventListener("click",()=>{
+  if(!DATA.length) return;
+  const blob=new Blob([toCSV(DATA)],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="listings_actualizado.csv"; a.click();
+  DIRTY=false; $("savebadge").textContent=""; $("export").classList.remove("pulse");
+});
+/* no beforeunload guard anymore: edits are persisted to localStorage as you make them */
+
+function load(rows){
+  DATA=rows; DATA.forEach(r=>{ r.tags=r.tags||""; });
+  // re-apply edits saved in this browser (they survive closing the tab and re-scrapes)
+  let reapplied=0;
+  DATA.forEach(r=>{ const e=EDITS[r.id]; if(!e) return; reapplied++;
+    if(e.status) r.status=e.status;
+    if(e.seller_status) r.seller_status=e.seller_status;
+    if(e.notes) r.notes=e.notes;
+    if(e.tags) r.tags=e.tags;
+  });
+  // "Nuevo" detection: ids never seen before in this browser. The new-batch list
+  // sticks until a later CSV actually brings newer ids (so a simple reload
+  // doesn't clear your "what appeared since last scrape" view).
+  const seen=new Set(lsGet(LS_SEEN,[]));
+  const fresh=seen.size?DATA.filter(r=>!seen.has(r.id)).map(r=>r.id):[];
+  if(fresh.length){ NEW_IDS=new Set(fresh); lsSet(LS_NEW,fresh); }
+  else { const ids=new Set(DATA.map(r=>r.id)); NEW_IDS=new Set(lsGet(LS_NEW,[]).filter(id=>ids.has(id))); }
+  lsSet(LS_SEEN,[...new Set([...seen,...DATA.map(r=>r.id)])]);
+  SELECTED_TAGS.clear(); DIRTY=false; gridShown=PAGE; mapReady=false;
+  $("savebadge").textContent = reapplied ? `✓ ${reapplied} ediciones locales re-aplicadas` : "";
+  $("export").classList.remove("pulse"); buildOptions(); render();
+}
+
+/* ---------- bootstrap: load listings.csv if served; else show "Cargar CSV" ---------- */
+(async function boot(){
+  try{ const r=await fetch("listings.csv",{cache:"no-store"}); if(r.ok){ const t=await r.text(); if(t.trim()){ load(parseCSV(t)); return; } } }catch(e){}
+  load([]);   // no embedded examples — wait for the user to load their CSV
+})();
+</script>

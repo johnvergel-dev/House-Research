@@ -1,0 +1,18 @@
+# Personal data — never committed. Your config, scraped listings, and history
+# stay on your machine; the repo only ships config.example.toml and demo data.
+/config.toml
+/data/
+/listings*.csv
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Local tooling / scratch
+.claude/
+/PROJECT_BRIEF.md
+.vscode/
+.idea/
