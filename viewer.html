@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caza Apartamentos · Bogotá</title>
+<title>apthunt</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,8 +65,15 @@
   .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-width:118px;box-shadow:var(--shadow)}
   .stat .n{font-family:"Fraunces",serif;font-weight:900;font-size:24px;line-height:1.05}
   .stat .l{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-soft);margin-top:4px}
+  .stat.click{cursor:pointer}
+  .stat.click:hover{border-color:var(--clay)}
   .sortbar{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-soft)}
   .sortbar select{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
+  /* ---- removed panel ---- */
+  .removedbox{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+    padding:14px 18px;margin-bottom:18px;font-size:13px}
+  .removedbox h4{margin:0 0 8px;font-family:"Fraunces",serif}
+  .removedbox li{margin:3px 0}
   /* ---- grid ---- */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
@@ -80,17 +87,21 @@
   .pill.prospect{background:var(--green);color:#fff}
   .pill.src{background:rgba(33,29,24,.78);color:#fff}
   .pill.deal{position:absolute;top:10px;right:10px;background:var(--good);color:#fff;left:auto;z-index:2}
+  .pill.drop{background:var(--good);color:#fff}
+  .pill.raise{background:#8a8174;color:#fff}
   .body{padding:13px 15px;display:flex;flex-direction:column;gap:8px;flex:1}
   .ttl{font-family:"Fraunces",serif;font-weight:600;font-size:16.5px;line-height:1.18;margin:0;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .loc{font-size:12px;color:var(--ink-soft)}
   .price{font-family:"Fraunces",serif;font-weight:900;font-size:21px;color:var(--clay-d);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .oldprice{font-size:13.5px;font-weight:600;color:var(--ink-soft);text-decoration:line-through}
   .ppm{font-family:"Hanken Grotesk";font-weight:700;font-size:12.5px;padding:2px 7px;border-radius:6px;background:var(--paper-2);color:var(--ink-soft)}
   .ppm.good{background:var(--good-bg);color:var(--good)}
   .ppm.high{background:var(--high-bg);color:var(--high)}
   .admin{font-family:"Hanken Grotesk";font-weight:500;font-size:11.5px;color:var(--ink-soft)}
   .specs{display:flex;flex-wrap:wrap;gap:6px}
   .spec{font-size:11.5px;background:var(--paper-2);border:1px solid var(--line);padding:3px 8px;border-radius:7px}
+  .spec.dist{border-style:dashed}
   .links{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:6px}
   a.lk{flex:1 1 auto;text-align:center;text-decoration:none;font-size:12px;font-weight:600;
     padding:8px 6px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#fff;white-space:nowrap}
@@ -139,6 +150,7 @@
   .pp-ttl{font-family:"Fraunces",serif;font-weight:600;font-size:14px;margin-bottom:3px}
   .pp-price{color:var(--clay-d);font-weight:800;font-size:15px}
   .pp-link{display:inline-block;margin-top:6px;color:var(--clay-d);font-weight:700;text-decoration:none}
+  .poi-ico{font-size:20px;line-height:20px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
   .empty{padding:60px;text-align:center;color:var(--ink-soft);font-size:15px}
   ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#bcae93;border-radius:9px}
   aside ::-webkit-scrollbar-thumb{background:#46403a}
@@ -146,16 +158,17 @@
 </style>
 
 <header class="appbar">
-  <div class="brand">Caza <b>Apartamentos</b></div>
+  <div class="brand" id="brand">apthunt</div>
   <div class="tabs" id="tabs">
-    <button class="tab active" data-view="grid">▦ Tarjetas</button>
-    <button class="tab" data-view="table">☰ Tabla</button>
-    <button class="tab" data-view="map">📍 Mapa</button>
+    <button class="tab active" data-view="grid" data-i18n="tab_cards">▦ Tarjetas</button>
+    <button class="tab" data-view="table" data-i18n="tab_table">☰ Tabla</button>
+    <button class="tab" data-view="map" data-i18n="tab_map">📍 Mapa</button>
   </div>
   <div class="bar-right">
     <span class="savebadge" id="savebadge"></span>
-    <button class="btn ghost" onclick="document.getElementById('file').click()">Cargar CSV</button>
-    <button class="btn" id="export">Exportar CSV</button>
+    <button class="btn ghost" id="langbtn" title="English / Español">EN</button>
+    <button class="btn ghost" onclick="document.getElementById('file').click()" data-i18n="btn_load">Cargar CSV</button>
+    <button class="btn" id="export" data-i18n="btn_export">Exportar CSV</button>
     <input id="file" type="file" accept=".csv" hidden>
   </div>
 </header>
@@ -163,131 +176,141 @@
 <div class="wrap">
   <aside>
     <div class="filter search">
-      <h3>Buscar</h3>
-      <input id="q" placeholder="título, barrio, dirección…">
+      <h3 data-i18n="f_search">Buscar</h3>
+      <input id="q" data-i18n-ph="ph_search" placeholder="título, barrio, dirección…">
     </div>
 
     <div class="filter">
-      <h3>Zona</h3>
+      <h3 data-i18n="f_zone">Zona</h3>
       <div class="scrollbox" id="zones"></div>
     </div>
 
     <div class="filter">
-      <h3>Precio de venta (COP)</h3>
+      <h3 id="pricehead">Precio</h3>
       <div class="range">
-        <input id="pmin" type="number" placeholder="mín · 400 = 400M">
-        <input id="pmax" type="number" placeholder="máx · 650 = 650M">
+        <input id="pmin" type="number" data-i18n-ph="ph_pmin" placeholder="mín">
+        <input id="pmax" type="number" data-i18n-ph="ph_pmax" placeholder="máx">
       </div>
-      <div class="small">Cifras pequeñas se leen en millones: 650 = $650.000.000.</div>
+      <div class="small" id="pricehint"></div>
     </div>
 
     <div class="filter">
-      <h3>$/m² máximo</h3>
-      <input id="ppmmax" class="f-num" type="number" placeholder="ej. 6 (=6M) o 6000000">
+      <h3 data-i18n="f_ppm">$/m² máximo</h3>
+      <input id="ppmmax" class="f-num" type="number" data-i18n-ph="ph_ppm" placeholder="">
     </div>
 
     <div class="filter">
-      <h3>Área mínima (m²)</h3>
-      <input id="amin" class="f-num" type="number" placeholder="ej. 60">
+      <h3 data-i18n="f_area">Área mínima (m²)</h3>
+      <input id="amin" class="f-num" type="number" placeholder="60">
     </div>
 
     <div class="filter">
-      <h3>Habitaciones (mín)</h3>
+      <h3 data-i18n="f_beds">Habitaciones (mín)</h3>
       <select id="beds">
-        <option value="0">Cualquiera</option><option>1</option><option>2</option>
+        <option value="0" data-i18n="any">Cualquiera</option><option>1</option><option>2</option>
         <option>3</option><option>4</option>
       </select>
     </div>
 
     <div class="filter">
-      <h3>Baños (mín)</h3>
+      <h3 data-i18n="f_baths">Baños (mín)</h3>
       <select id="baths">
-        <option value="0">Cualquiera</option><option>1</option><option>2</option>
+        <option value="0" data-i18n="any">Cualquiera</option><option>1</option><option>2</option>
         <option>3</option>
       </select>
     </div>
 
     <div class="filter">
-      <h3>Antigüedad máx (años)</h3>
-      <input id="agemax" class="f-num" type="number" placeholder="ej. 30">
+      <h3 data-i18n="f_age">Antigüedad máx (años)</h3>
+      <input id="agemax" class="f-num" type="number" placeholder="30">
     </div>
 
-    <div class="filter">
-      <h3>Estrato</h3>
+    <div class="filter" id="stratumblock">
+      <h3 data-i18n="f_stratum">Estrato</h3>
       <div id="estratos"></div>
     </div>
 
     <div class="filter">
-      <h3>Fuente</h3>
+      <h3 data-i18n="f_source">Fuente</h3>
       <div id="sources"></div>
     </div>
 
-    <div class="filter">
-      <h3>Requisitos</h3>
-      <label class="chk"><input type="checkbox" id="fparking">Parqueadero</label>
-      <label class="chk"><input type="checkbox" id="fnew">Solo nuevos del último CSV</label>
+    <div class="filter" id="commuteblock" hidden>
+      <h3 data-i18n="f_commute">Distancia</h3>
+      <select id="fpoi"></select>
+      <input id="fpoikm" class="f-num" type="number" step="0.5" style="margin-top:6px"
+             data-i18n-ph="ph_km" placeholder="km máx">
+      <div class="small" data-i18n="commute_hint"></div>
     </div>
 
     <div class="filter">
-      <h3>Adquisición</h3>
+      <h3 data-i18n="f_req">Requisitos</h3>
+      <label class="chk"><input type="checkbox" id="fparking"><span data-i18n="f_parking">Parqueadero</span></label>
+      <label class="chk"><input type="checkbox" id="fnew"><span data-i18n="f_onlynew">Solo nuevos del último CSV</span></label>
+    </div>
+
+    <div class="filter">
+      <h3 data-i18n="f_acq">Adquisición</h3>
       <select id="facq">
-        <option value="">Todas</option>
-        <option value="for_sale">En venta</option>
-        <option value="prospect">Prospecto (llamar)</option>
+        <option value="" data-i18n="all_f">Todas</option>
+        <option value="listed" data-i18n="acq_listed">En venta</option>
+        <option value="prospect" data-i18n="acq_prospect">Prospecto (llamar)</option>
       </select>
     </div>
 
     <div class="filter">
-      <h3>Estado del vendedor</h3>
+      <h3 data-i18n="f_seller">Estado del vendedor</h3>
       <select id="fseller">
-        <option value="">Todos</option>
-        <option value="to_contact">Por contactar</option>
-        <option value="open_to_sell">Abierto a vender</option>
-        <option value="negotiating">Negociando</option>
-        <option value="not_selling">No vende</option>
-        <option value="unknown">Desconocido</option>
+        <option value="" data-i18n="all_m">Todos</option>
+        <option value="to_contact" data-i18n="sel_to_contact">Por contactar</option>
+        <option value="open_to_sell" data-i18n="sel_open_to_sell">Abierto a vender</option>
+        <option value="negotiating" data-i18n="sel_negotiating">Negociando</option>
+        <option value="not_selling" data-i18n="sel_not_selling">No vende</option>
+        <option value="unknown" data-i18n="sel_unknown">Desconocido</option>
       </select>
     </div>
 
     <div class="filter">
-      <h3>Estado</h3>
+      <h3 data-i18n="f_status">Estado</h3>
       <select id="fstatus">
-        <option value="__active" selected>Activos (sin descartados)</option>
-        <option value="">Todos</option>
-        <option value="new">Nuevo</option>
-        <option value="to_visit">Por visitar</option>
-        <option value="visited">Visitado</option>
-        <option value="offer">Oferta</option>
-        <option value="discarded">Descartado</option>
+        <option value="__active" selected data-i18n="st_active">Activos (sin descartados)</option>
+        <option value="" data-i18n="all_m">Todos</option>
+        <option value="new" data-i18n="st_new">Nuevo</option>
+        <option value="to_visit" data-i18n="st_to_visit">Por visitar</option>
+        <option value="visited" data-i18n="st_visited">Visitado</option>
+        <option value="offer" data-i18n="st_offer">Oferta</option>
+        <option value="discarded" data-i18n="st_discarded">Descartado</option>
       </select>
     </div>
 
     <div class="filter">
-      <h3>Etiquetas</h3>
+      <h3 data-i18n="f_tags">Etiquetas</h3>
       <div id="tagfilter"></div>
     </div>
 
-    <button class="clearbtn" id="clear">Limpiar filtros</button>
-    <button class="clearbtn" id="wipe" style="margin-top:8px" title="Olvida estados, notas, etiquetas y el historial de 'nuevos' guardados en este navegador">Borrar memoria del navegador</button>
-    <div class="small">Tus cambios de <b>Estado</b>, <b>¿Venden?</b>, notas y etiquetas se <b>guardan solos en este navegador</b> y se re-aplican al cargar cualquier CSV (incluso uno recién scrapeado). <b>Exportar CSV</b> es tu respaldo portable.</div>
+    <button class="clearbtn" id="clear" data-i18n="btn_clear">Limpiar filtros</button>
+    <button class="clearbtn" id="wipe" style="margin-top:8px" data-i18n="btn_wipe">Borrar memoria del navegador</button>
+    <div class="small" data-i18n="persist_note"></div>
   </aside>
 
   <main>
     <div class="topbar">
       <div class="stats" id="stats"></div>
       <div class="sortbar">
-        Ordenar
+        <span data-i18n="sort_label">Ordenar</span>
         <select id="sort">
-          <option value="ppm_asc">$/m² ↑ (mejor valor)</option>
-          <option value="ppm_desc">$/m² ↓</option>
-          <option value="price_asc">Precio ↑</option>
-          <option value="price_desc">Precio ↓</option>
-          <option value="area_desc">Área ↓</option>
-          <option value="beds_desc">Habitaciones ↓</option>
-          <option value="date_desc">Más recientes</option>
+          <option value="ppm_asc" data-i18n="sort_ppm_asc">$/m² ↑ (mejor valor)</option>
+          <option value="ppm_desc" data-i18n="sort_ppm_desc">$/m² ↓</option>
+          <option value="price_asc" data-i18n="sort_price_asc">Precio ↑</option>
+          <option value="price_desc" data-i18n="sort_price_desc">Precio ↓</option>
+          <option value="area_desc" data-i18n="sort_area_desc">Área ↓</option>
+          <option value="beds_desc" data-i18n="sort_beds_desc">Habitaciones ↓</option>
+          <option value="date_desc" data-i18n="sort_date_desc">Más recientes</option>
+          <option value="dist_asc" data-i18n="sort_dist_asc" hidden>Distancia ↑</option>
         </select>
       </div>
     </div>
+    <div class="removedbox" id="removedbox" hidden></div>
     <div class="grid" id="grid"></div>
     <button class="more" id="more" hidden>Mostrar más</button>
     <div class="tablewrap" id="tablewrap" hidden><table id="table"></table></div>
@@ -296,6 +319,132 @@
 </div>
 
 <script>
+/* ============================== i18n ============================== */
+const I18N={
+es:{
+  tab_cards:"▦ Tarjetas",tab_table:"☰ Tabla",tab_map:"📍 Mapa",
+  btn_load:"Cargar CSV",btn_export:"Exportar CSV",btn_clear:"Limpiar filtros",
+  btn_wipe:"Borrar memoria del navegador",
+  f_search:"Buscar",ph_search:"título, barrio, dirección…",
+  f_zone:"Zona",f_ppm:"$/m² máximo",ph_ppm:"ej. 6 (=6M) o 6000000",
+  f_area:"Área mínima (m²)",f_beds:"Habitaciones (mín)",f_baths:"Baños (mín)",
+  f_age:"Antigüedad máx (años)",f_stratum:"Estrato",f_source:"Fuente",
+  f_commute:"Distancia",ph_km:"km máx",
+  commute_hint:"Línea recta a tus puntos de interés. Avisos sin coordenadas quedan fuera al filtrar.",
+  f_req:"Requisitos",f_parking:"Parqueadero",f_onlynew:"Solo nuevos del último CSV",
+  f_acq:"Adquisición",f_seller:"Estado del vendedor",f_status:"Estado",f_tags:"Etiquetas",
+  any:"Cualquiera",all_f:"Todas",all_m:"Todos",
+  price_sale:"Precio de venta",price_rent:"Arriendo mensual",
+  price_hint_m:"Cifras pequeñas se leen en millones: 650 = 650.000.000.",
+  acq_listed_sale:"En venta",acq_listed_rent:"En arriendo",acq_listed:"En venta",acq_prospect:"Prospecto (llamar)",
+  sel_unknown:"Desconocido",sel_to_contact:"Por contactar",sel_open_to_sell:"Abierto a vender",
+  sel_negotiating:"Negociando",sel_not_selling:"No vende",
+  st_active:"Activos (sin descartados)",st_new:"Nuevo",st_to_visit:"Por visitar",
+  st_visited:"Visitado",st_offer:"Oferta",st_discarded:"Descartado",
+  sort_label:"Ordenar",sort_ppm_asc:"$/m² ↑ (mejor valor)",sort_ppm_desc:"$/m² ↓",
+  sort_price_asc:"Precio ↑",sort_price_desc:"Precio ↓",sort_area_desc:"Área ↓",
+  sort_beds_desc:"Habitaciones ↓",sort_date_desc:"Más recientes",sort_dist_asc:"Distancia ↑",
+  stat_results:"Resultados",stat_median:"Precio mediano",stat_ppm:"$/m² mediano",
+  stat_best:"Mejor $/m²",stat_tocall:"Por llamar",stat_new:"Nuevos",stat_removed:"Retirados",
+  removed_title:"Retirados desde el último scrape",last_price:"último precio",
+  spec_bed:"hab",spec_bath:"baños",spec_parking:"Parqueadero",spec_years:"años",spec_stratum:"Estrato",
+  card_call:"Llamar — ¿venden? 📞",card_nophone:"Sin teléfono",card_view:"Ver / fotos ↗",
+  card_map:"Mapa 📍",card_sv:"Street View",card_sellerq:"¿Venden?",card_status:"Estado",
+  card_fee:"admin",price_ask:"Precio a consultar",good_ppm:"buen $/m²",new_badge:"Nuevo",
+  tag_add:"+ etiqueta ▾",tag_other:"otra…",note_ph:"📝 nota…",
+  tagfilter_empty:"Añade etiquetas en las tarjetas (campo “+ etiqueta”) para filtrarlas aquí.",
+  th_zone:"Zona",th_prop:"Inmueble",th_price:"Precio",th_beds:"Hab",th_baths:"Baños",
+  th_stratum:"Estr",th_age:"Antig",th_source:"Fuente",th_status:"Estado",th_dist:"Dist",
+  empty_load:"Carga tu <b>listings.csv</b> con el botón <b>Cargar CSV</b> ↑<br><span style='font-size:13px'>o corre <code>apthunt serve</code> y se carga solo.</span>",
+  empty_filtered:"No hay resultados con esos filtros.",no_results:"Sin resultados.",
+  show_more:"Mostrar más",map_fail:"No se pudo cargar el mapa (sin conexión a Leaflet).",
+  saved:"✓ guardado en este navegador",reapplied:"✓ {n} ediciones locales re-aplicadas",
+  migrated:"✓ {n} ediciones migradas a los nuevos ids",
+  wipe_confirm:"¿Olvidar los estados, notas, etiquetas y el historial de 'nuevos' guardados en este navegador?\n(El CSV cargado no se toca; exporta antes si quieres respaldo.)",
+  export_name:"listings_actualizado.csv",
+  persist_note:"Tus cambios de Estado, ¿Venden?, notas y etiquetas se guardan solos en este navegador y se re-aplican al cargar cualquier CSV. Exportar CSV es tu respaldo portable.",
+},
+en:{
+  tab_cards:"▦ Cards",tab_table:"☰ Table",tab_map:"📍 Map",
+  btn_load:"Load CSV",btn_export:"Export CSV",btn_clear:"Clear filters",
+  btn_wipe:"Wipe browser memory",
+  f_search:"Search",ph_search:"title, neighborhood, address…",
+  f_zone:"Zone",f_ppm:"Max price/m²",ph_ppm:"e.g. 6 (=6M) or 6000000",
+  f_area:"Min area (m²)",f_beds:"Bedrooms (min)",f_baths:"Bathrooms (min)",
+  f_age:"Max building age (years)",f_stratum:"Stratum",f_source:"Source",
+  f_commute:"Distance",ph_km:"max km",
+  commute_hint:"Straight line to your points of interest. Listings without coordinates are excluded when filtering.",
+  f_req:"Requirements",f_parking:"Parking",f_onlynew:"Only new from last CSV",
+  f_acq:"Acquisition",f_seller:"Seller status",f_status:"Status",f_tags:"Tags",
+  any:"Any",all_f:"All",all_m:"All",
+  price_sale:"Sale price",price_rent:"Monthly rent",
+  price_hint_m:"Small figures read as millions: 650 = 650,000,000.",
+  acq_listed_sale:"For sale",acq_listed_rent:"For rent",acq_listed:"Listed",acq_prospect:"Prospect (call)",
+  sel_unknown:"Unknown",sel_to_contact:"To contact",sel_open_to_sell:"Open to sell",
+  sel_negotiating:"Negotiating",sel_not_selling:"Not selling",
+  st_active:"Active (no discarded)",st_new:"New",st_to_visit:"To visit",
+  st_visited:"Visited",st_offer:"Offer",st_discarded:"Discarded",
+  sort_label:"Sort",sort_ppm_asc:"$/m² ↑ (best value)",sort_ppm_desc:"$/m² ↓",
+  sort_price_asc:"Price ↑",sort_price_desc:"Price ↓",sort_area_desc:"Area ↓",
+  sort_beds_desc:"Bedrooms ↓",sort_date_desc:"Newest",sort_dist_asc:"Distance ↑",
+  stat_results:"Results",stat_median:"Median price",stat_ppm:"Median $/m²",
+  stat_best:"Best $/m²",stat_tocall:"To call",stat_new:"New",stat_removed:"Removed",
+  removed_title:"Removed since the last scrape",last_price:"last price",
+  spec_bed:"bd",spec_bath:"ba",spec_parking:"Parking",spec_years:"yrs",spec_stratum:"Stratum",
+  card_call:"Call — selling? 📞",card_nophone:"No phone",card_view:"View / photos ↗",
+  card_map:"Map 📍",card_sv:"Street View",card_sellerq:"Selling?",card_status:"Status",
+  card_fee:"fee",price_ask:"Price on request",good_ppm:"good $/m²",new_badge:"New",
+  tag_add:"+ tag ▾",tag_other:"other…",note_ph:"📝 note…",
+  tagfilter_empty:"Add tags on the cards (the “+ tag” field) to filter by them here.",
+  th_zone:"Zone",th_prop:"Property",th_price:"Price",th_beds:"Bd",th_baths:"Ba",
+  th_stratum:"Str",th_age:"Age",th_source:"Source",th_status:"Status",th_dist:"Dist",
+  empty_load:"Load your <b>listings.csv</b> with the <b>Load CSV</b> button ↑<br><span style='font-size:13px'>or run <code>apthunt serve</code> and it loads itself.</span>",
+  empty_filtered:"No results with those filters.",no_results:"No results.",
+  show_more:"Show more",map_fail:"Could not load the map (no connection to Leaflet).",
+  saved:"✓ saved in this browser",reapplied:"✓ {n} local edits re-applied",
+  migrated:"✓ {n} edits migrated to the new ids",
+  wipe_confirm:"Forget the statuses, notes, tags and 'new' history saved in this browser?\n(The loaded CSV is untouched; export first if you want a backup.)",
+  export_name:"listings_export.csv",
+  persist_note:"Your Status, Selling?, notes and tag edits save themselves in this browser and re-apply on every CSV load. Export CSV is your portable backup.",
+}};
+const DEFAULT_PRESETS={
+  es:{"⭐ favorito":"#b8860b","visitar ya":"#c0522d","buen precio":"#2f7d4f",
+      "negociable":"#2f6f9e","remodelar":"#8a5a2b","a financiar":"#5b6cbf","dudas":"#7a4ea3"},
+  en:{"⭐ favorite":"#b8860b","visit now":"#c0522d","good price":"#2f7d4f",
+      "negotiable":"#2f6f9e","renovate":"#8a5a2b","financing":"#5b6cbf","doubts":"#7a4ea3"}};
+
+let LANG="es";
+const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
+function applyI18n(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.innerHTML=t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{ el.placeholder=t(el.dataset.i18nPh); });
+  const op=CONFIG.operation==="rent"?"rent":"sale";
+  $("pricehead").textContent=t("price_"+op)+(CONFIG.currency?` (${CONFIG.currency})`:"");
+  $("pricehint").textContent=(CONFIG.shorthand_multiplier>1)?t("price_hint_m"):"";
+  document.querySelector('#facq option[value="listed"]').textContent=t("acq_listed_"+op);
+  $("langbtn").textContent=LANG==="es"?"EN":"ES";
+  document.title=CONFIG.app_name+(CONFIG.city?" · "+CONFIG.city:"");
+}
+function setBrand(){
+  const name=CONFIG.app_name||"apthunt";
+  const el=$("brand");
+  if(name.includes(" ")){ const parts=name.split(" "); const last=parts.pop();
+    el.innerHTML=esc(parts.join(" "))+" <b>"+esc(last)+"</b>"; }
+  else el.innerHTML=esc(name.slice(0,3))+"<b>"+esc(name.slice(3))+"</b>";
+}
+
+/* ============================== config ============================== */
+let CONFIG={app_name:"apthunt",city:"",operation:"sale",language:null,
+  currency:"",locale:"en-US",shorthand_multiplier:1,map_center:null,map_zoom:null,
+  pois:[],preset_tags:null};
+let FMT=null,SYM="$";
+function makeFmt(){
+  try{
+    FMT=new Intl.NumberFormat(CONFIG.locale,{style:"currency",currency:CONFIG.currency||"USD",maximumFractionDigits:0});
+    SYM=(FMT.formatToParts(0).find(p=>p.type==="currency")||{}).value||"$";
+  }catch(e){ FMT=null; SYM="$"; }
+}
+
 /* ---------- CSV parse / serialize ---------- */
 function parseCSV(text){
   const rows=[]; let row=[], field="", i=0, q=false;
@@ -319,14 +468,15 @@ function toCSV(items){
   const esc=v=>{ v=(v==null?"":String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
   return cols.join(",")+"\n"+items.map(o=>cols.map(c=>esc(o[c])).join(",")).join("\n");
 }
-const fmt = n => "$"+Number(n||0).toLocaleString("es-CO");
-const fmtM = n => { n=+n||0; return n>=1e9?"$"+(n/1e9).toFixed(n>=1e10?0:2)+"B":n>=1e6?"$"+(n/1e6).toFixed(0)+"M":fmt(n); };
+const fmt = n => FMT?FMT.format(+n||0):"$"+Number(n||0).toLocaleString();
+const fmtM = n => { n=+n||0; return n>=1e9?SYM+(n/1e9).toFixed(n>=1e10?0:2)+"B":n>=1e6?SYM+(n/1e6).toFixed(0)+"M":fmt(n); };
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => { const n=+v; return Number.isFinite(n)&&v!==""&&v!=null?n:null; };
 const median = a => { if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2); };
 
 /* ---------- state ---------- */
-let DATA=[], VIEW="grid", DIRTY=false, gridShown=0, MAP=null, MARKERS=null, mapReady=false;
+let DATA=[], VIEW="grid", DIRTY=false, gridShown=0, MAP=null, MARKERS=null, POILAYER=null, mapReady=false;
+let CHANGES=null, DROPS={}, REMAPPED=0;
 const SELECTED_TAGS=new Set();
 const PAGE=60;
 const $=id=>document.getElementById(id);
@@ -334,8 +484,9 @@ const $=id=>document.getElementById(id);
 /* ---------- browser persistence (localStorage) ----------
    Edits (status / seller_status / notes / tags) are saved per listing id the
    moment you make them, and re-applied on every CSV load — so closing the tab
-   or re-scraping never loses your work. Export CSV remains the portable backup. */
-const LS_EDITS="apthunt_edits_v1", LS_SEEN="apthunt_seen_v1", LS_NEW="apthunt_new_v1";
+   or re-scraping never loses your work. Export CSV remains the portable backup.
+   KEY NAMES ARE LOAD-BEARING: existing users' edits live under them. */
+const LS_EDITS="apthunt_edits_v1", LS_SEEN="apthunt_seen_v1", LS_NEW="apthunt_new_v1", LS_LANG="apthunt_lang";
 const lsGet=(k,fb)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?fb:v; }catch(e){ return fb; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 let EDITS=lsGet(LS_EDITS,{});
@@ -343,6 +494,54 @@ let NEW_IDS=new Set();
 function saveEdit(d){
   EDITS[d.id]={status:d.status||"new",seller_status:d.seller_status||"unknown",notes:d.notes||"",tags:d.tags||""};
   lsSet(LS_EDITS,EDITS);
+}
+
+/* ---------- id migration (v1 -> v2 ids, and scrape-time merges) ----------
+   data/id_migration.json maps old ids to their survivors. Re-keying the saved
+   edits is idempotent: once an old key is gone, later loads are no-ops. */
+async function applyIdMigration(){
+  let mig=null;
+  try{ const r=await fetch("data/id_migration.json",{cache:"no-store"}); if(r.ok) mig=await r.json(); }catch(e){}
+  const map=mig&&mig.map; if(!map) return 0;
+  let changed=0;
+  for(const [oldId,newId] of Object.entries(map)){
+    if(oldId===newId) continue;
+    const e=EDITS[oldId]; if(!e) continue;
+    const tgt=EDITS[newId]||{};
+    const tags=[...new Set([...(tgt.tags||"").split(","),...(e.tags||"").split(",")]
+      .map(s=>s.trim()).filter(Boolean))].join(", ");
+    EDITS[newId]={
+      status:(tgt.status&&tgt.status!=="new")?tgt.status:(e.status||tgt.status||"new"),
+      seller_status:(tgt.seller_status&&tgt.seller_status!=="unknown")?tgt.seller_status:(e.seller_status||tgt.seller_status||"unknown"),
+      notes:[tgt.notes,e.notes].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" | "),
+      tags:tags};
+    delete EDITS[oldId]; changed++;
+  }
+  if(changed) lsSet(LS_EDITS,EDITS);
+  const remap=a=>[...new Set(a.map(id=>map[id]||id))];
+  lsSet(LS_SEEN,remap(lsGet(LS_SEEN,[])));
+  lsSet(LS_NEW,remap(lsGet(LS_NEW,[])));
+  return changed;
+}
+
+/* ---------- commute (straight-line km to configured POIs) ---------- */
+function haversine(lat1,lng1,lat2,lng2){
+  const R=6371, rad=x=>x*Math.PI/180;
+  const dLat=rad(lat2-lat1), dLng=rad(lng2-lng1);
+  const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function computeDistances(r){
+  const la=num(r.lat), ln=num(r.lng);
+  r._dist={};
+  if(la==null||ln==null||(la===0&&ln===0)) return;
+  CONFIG.pois.forEach(p=>{ r._dist[p.name]=Math.round(haversine(la,ln,p.lat,p.lng)*10)/10; });
+}
+function buildCommuteUI(){
+  const on=CONFIG.pois.length>0;
+  $("commuteblock").hidden=!on;
+  document.querySelector('#sort option[value="dist_asc"]').hidden=!on;
+  if(on) $("fpoi").innerHTML=CONFIG.pois.map(p=>`<option>${esc(p.name)}</option>`).join("");
 }
 
 /* ---------- filter option builders ---------- */
@@ -353,28 +552,32 @@ function checks(host, values, cls, label){
 }
 function buildOptions(){
   checks("zones",[...new Set(DATA.map(d=>d.zone).filter(Boolean))].sort(),"zone");
-  checks("estratos",[...new Set(DATA.map(d=>d.estrato).filter(e=>e&&e!=="0"))].sort(),"estrato",e=>"Estrato "+esc(e));
+  const strata=[...new Set(DATA.map(d=>d.stratum).filter(e=>e&&e!=="0"))].sort();
+  $("stratumblock").hidden=!strata.length;          // hide where stratum isn't a thing
+  checks("estratos",strata,"estrato",e=>t("f_stratum")+" "+esc(e));
   checks("sources",[...new Set(DATA.map(d=>d.source).filter(Boolean))].sort(),"src");
 }
 
 /* ---------- filtering / sorting ---------- */
 function getFilters(){
   const checked=cls=>[...document.querySelectorAll("."+cls+":checked")].map(e=>e.value);
-  const M=v=>{ v=+v||0; return v&&v<10000?v*1e6:v; };   // "650" means $650M
+  const mult=CONFIG.shorthand_multiplier>1?CONFIG.shorthand_multiplier:1;
+  const M=v=>{ v=+v||0; return (mult>1&&v&&v<10000)?v*mult:v; };   // "650" means 650M (configurable)
   const ageRaw=$("agemax").value;
   return { q:$("q").value.toLowerCase().trim(), zones:checked("zone"), estratos:checked("estrato"),
     sources:checked("src"), pmin:M($("pmin").value), pmax:M($("pmax").value)||Infinity,
     ppmmax:M($("ppmmax").value)||Infinity, amin:+$("amin").value||0, beds:+$("beds").value,
     baths:+$("baths").value, agemax:ageRaw===""?null:+ageRaw, onlyNew:$("fnew").checked,
-    parking:$("fparking").checked, acq:$("facq").value, seller:$("fseller").value, status:$("fstatus").value };
+    parking:$("fparking").checked, acq:$("facq").value, seller:$("fseller").value, status:$("fstatus").value,
+    poi:CONFIG.pois.length?$("fpoi").value:"", poikm:+$("fpoikm").value||0 };
 }
 function applyFilters(){
   const f=getFilters();
   return DATA.filter(d=>{
-    const ppm=num(d.price_per_m2), price=num(d.price_cop), area=+d.area_m2||0;
+    const ppm=num(d.price_per_m2), price=num(d.price), area=+d.area_m2||0;
     if(f.q){ const hay=(d.title+" "+d.neighborhood+" "+d.address+" "+d.zone).toLowerCase(); if(!hay.includes(f.q)) return false; }
     if(f.zones.length && !f.zones.includes(d.zone)) return false;
-    if(f.estratos.length && !f.estratos.includes(d.estrato)) return false;
+    if(f.estratos.length && !f.estratos.includes(d.stratum)) return false;
     if(f.sources.length && !f.sources.includes(d.source)) return false;
     if(price!=null && (price<f.pmin||price>f.pmax)) return false;   // priceless prospects pass
     if(ppm!=null && ppm>f.ppmmax) return false;
@@ -384,20 +587,24 @@ function applyFilters(){
     if(f.agemax!=null && d.age_years!=="" && d.age_years!=null && +d.age_years>f.agemax) return false;
     if(f.onlyNew && !NEW_IDS.has(d.id)) return false;
     if(f.parking && d.parking!=="1") return false;
-    if(f.acq && (d.acquisition_type||"for_sale")!==f.acq) return false;
+    if(f.acq && (d.acquisition_type||"listed")!==f.acq) return false;
     if(f.seller && (d.seller_status||"unknown")!==f.seller) return false;
+    if(f.poikm && f.poi){ const km=d._dist?d._dist[f.poi]:null; if(km==null||km>f.poikm) return false; }
     const st=d.status||"new";
     if(f.status==="__active"){ if(st==="discarded") return false; }
     else if(f.status && st!==f.status) return false;
-    if(SELECTED_TAGS.size){ const t=tagsOf(d); if(![...SELECTED_TAGS].some(x=>t.includes(x))) return false; }
+    if(SELECTED_TAGS.size){ const tg=tagsOf(d); if(![...SELECTED_TAGS].some(x=>tg.includes(x))) return false; }
     return true;
   });
 }
 function sortList(list){
-  const by={ price_asc:(a,b)=>(+a.price_cop||1/0)-(+b.price_cop||1/0), price_desc:(a,b)=>(+b.price_cop||0)-(+a.price_cop||0),
+  const poi=CONFIG.pois.length?($("fpoi").value||CONFIG.pois[0].name):null;
+  const dist=d=>(d._dist&&d._dist[poi]!=null)?d._dist[poi]:1/0;
+  const by={ price_asc:(a,b)=>(+a.price||1/0)-(+b.price||1/0), price_desc:(a,b)=>(+b.price||0)-(+a.price||0),
     ppm_asc:(a,b)=>((+a.price_per_m2)||1/0)-((+b.price_per_m2)||1/0), ppm_desc:(a,b)=>((+b.price_per_m2)||0)-((+a.price_per_m2)||0),
     area_desc:(a,b)=>(+b.area_m2||0)-(+a.area_m2||0), beds_desc:(a,b)=>(+b.bedrooms||0)-(+a.bedrooms||0),
-    date_desc:(a,b)=>(b.date_found||"").localeCompare(a.date_found||"") };
+    date_desc:(a,b)=>(b.date_found||"").localeCompare(a.date_found||""),
+    dist_asc:(a,b)=>dist(a)-dist(b) };
   return [...list].sort(by[$("sort").value]||by.ppm_asc);
 }
 
@@ -406,103 +613,119 @@ let MED_PPM=0;
 function ppmClass(d){ const p=num(d.price_per_m2); if(!p||!MED_PPM) return ""; if(p<=MED_PPM*0.85) return "good"; if(p>=MED_PPM*1.2) return "high"; return ""; }
 
 /* ---------- labels ---------- */
-const STATUS_LABEL={new:"Nuevo",to_visit:"Por visitar",visited:"Visitado",offer:"Oferta",discarded:"Descartado"};
-const SELLER_LABEL={unknown:"Desconocido",to_contact:"Por contactar",open_to_sell:"Abierto a vender",negotiating:"Negociando",not_selling:"No vende"};
+const statusLabels=()=>({new:t("st_new"),to_visit:t("st_to_visit"),visited:t("st_visited"),offer:t("st_offer"),discarded:t("st_discarded")});
+const sellerLabels=()=>({unknown:t("sel_unknown"),to_contact:t("sel_to_contact"),open_to_sell:t("sel_open_to_sell"),negotiating:t("sel_negotiating"),not_selling:t("sel_not_selling")});
 const selOpts=(map,cur)=>Object.keys(map).map(k=>`<option value="${k}" ${cur===k?"selected":""}>${map[k]}</option>`).join("");
 
 /* ---------- tags (name -> deterministic color; stored comma-separated in d.tags) ---------- */
 const TAG_PALETTE=["#c0522d","#3f6b4f","#2f6f9e","#8a5a2b","#7a4ea3","#b8860b","#9c3f20","#2f7d4f","#b4472f","#5b6cbf","#a3792b","#476b8a"];
-/* Premade etiquetas: one click on the card's "+ etiqueta ▾" dropdown. Fixed colors. */
-const PRESET_TAGS={
-  "⭐ favorito":"#b8860b", "visitar ya":"#c0522d", "buen precio":"#2f7d4f",
-  "negociable":"#2f6f9e", "remodelar":"#8a5a2b", "a financiar":"#5b6cbf", "dudas":"#7a4ea3"
-};
+let PRESET_TAGS={};
+function setPresets(){ PRESET_TAGS=CONFIG.preset_tags||DEFAULT_PRESETS[LANG]||DEFAULT_PRESETS.en; }
 function tagColor(name){ if(PRESET_TAGS[name]) return PRESET_TAGS[name];
   let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0; return TAG_PALETTE[h%TAG_PALETTE.length]; }
 function tagsOf(d){ return (d.tags||"").split(",").map(s=>s.trim()).filter(Boolean); }
 function tagChip(name,removable,id){ return `<span class="tag-chip" style="background:${tagColor(name)}">${esc(name)}${removable?` <b data-tag="${esc(name)}" onclick="removeTag('${id}',this.dataset.tag)">×</b>`:""}</span>`; }
 function addTag(id,name){ name=(name||"").trim().replace(/,/g,""); if(!name) return; const d=DATA.find(x=>x.id===id); if(!d) return;
-  const t=tagsOf(d); if(!t.includes(name)){ t.push(name); d.tags=t.join(", "); saveEdit(d); markDirty(); render(); } }
+  const tg=tagsOf(d); if(!tg.includes(name)){ tg.push(name); d.tags=tg.join(", "); saveEdit(d); markDirty(); render(); } }
 function removeTag(id,name){ const d=DATA.find(x=>x.id===id); if(!d) return; d.tags=tagsOf(d).filter(x=>x!==name).join(", "); saveEdit(d); markDirty(); render(); }
-function allTags(){ const s=new Set(); DATA.forEach(d=>tagsOf(d).forEach(t=>s.add(t))); return [...s].sort((a,b)=>a.localeCompare(b)); }
+function allTags(){ const s=new Set(); DATA.forEach(d=>tagsOf(d).forEach(x=>s.add(x))); return [...s].sort((a,b)=>a.localeCompare(b)); }
 function toggleTagFilter(name){ SELECTED_TAGS.has(name)?SELECTED_TAGS.delete(name):SELECTED_TAGS.add(name); resetRender(); }
 function buildTagFilter(){
   const tags=allTags();
   $("tagfilter").innerHTML = tags.length
-    ? tags.map(t=>{ const on=SELECTED_TAGS.has(t), c=tagColor(t);
-        return `<span class="tagf" data-tag="${esc(t)}" onclick="toggleTagFilter(this.dataset.tag)" style="background:${on?c:"transparent"};border-color:${c};color:${on?"#fff":"#e9e2d4"}">${esc(t)}</span>`; }).join("")
-    : `<div class="small">Añade etiquetas en las tarjetas (campo “+ etiqueta”) para filtrarlas aquí.</div>`;
+    ? tags.map(x=>{ const on=SELECTED_TAGS.has(x), c=tagColor(x);
+        return `<span class="tagf" data-tag="${esc(x)}" onclick="toggleTagFilter(this.dataset.tag)" style="background:${on?c:"transparent"};border-color:${c};color:${on?"#fff":"#e9e2d4"}">${esc(x)}</span>`; }).join("")
+    : `<div class="small">${t("tagfilter_empty")}</div>`;
+}
+
+/* ---------- price-change decoration ---------- */
+function dropBadge(d){
+  const c=DROPS[d.id]; if(!c) return "";
+  const drop=c.new<c.old;
+  return `<span class="pill ${drop?"drop":"raise"}">${drop?"↓":"↑"} ${Math.abs(c.pct)}%</span>`;
+}
+function oldPrice(d){
+  const c=DROPS[d.id]; if(!c) return "";
+  return `<span class="oldprice">${fmtM(c.old)}</span>`;
 }
 
 /* ---------- card ---------- */
 function card(d){
-  const prospect=d.acquisition_type==="prospect", price=num(d.price_cop), ppm=num(d.price_per_m2);
+  const prospect=d.acquisition_type==="prospect", price=num(d.price), ppm=num(d.price_per_m2);
   const tel=d.contact_phone?`tel:+${esc(d.contact_phone)}`:"", wa=d.contact_phone?`https://wa.me/${esc(d.contact_phone)}`:"";
   const cls=ppmClass(d);
   const thumb=d.image_url
     ? `<img class="thumb" loading="lazy" src="${esc(d.image_url)}" alt="" onerror="this.style.display='none'">`
     : "";
-  const specs=[d.bedrooms&&`${esc(d.bedrooms)} hab`, d.bathrooms&&`${esc(d.bathrooms)} baños`,
-    d.area_m2&&`${esc(d.area_m2)} m²`, d.estrato&&d.estrato!=="0"&&`Estrato ${esc(d.estrato)}`,
-    d.parking==="1"&&"Parqueadero", (+d.age_years)&&`${esc(d.age_years)} años`]
+  const op=CONFIG.operation==="rent"?"rent":"sale";
+  const specs=[d.bedrooms&&`${esc(d.bedrooms)} ${t("spec_bed")}`, d.bathrooms&&`${esc(d.bathrooms)} ${t("spec_bath")}`,
+    d.area_m2&&`${esc(d.area_m2)} m²`, d.stratum&&d.stratum!=="0"&&`${t("spec_stratum")} ${esc(d.stratum)}`,
+    d.parking==="1"&&t("spec_parking"), (+d.age_years)&&`${esc(d.age_years)} ${t("spec_years")}`]
     .filter(Boolean).map(s=>`<span class="spec">${s}</span>`).join("");
+  const dists=CONFIG.pois.length&&d._dist?CONFIG.pois
+    .filter(p=>d._dist[p.name]!=null)
+    .map(p=>`<span class="spec dist">${d._dist[p.name]} km → ${esc(p.name)}</span>`).join(""):"";
   const ppmTag=ppm?`<span class="ppm ${cls}">${fmt(ppm)}/m²</span>`:"";
-  const admin=(+d.admin_cop)?`<span class="admin">+ ${fmt(d.admin_cop)} admin</span>`:"";
+  const fee=(+d.monthly_fee)?`<span class="admin">+ ${fmt(d.monthly_fee)} ${t("card_fee")}</span>`:"";
   const priceLine=price!=null
-    ? `<div class="price">${fmtM(price)} ${ppmTag} ${admin}</div>`
-    : `<div class="price" style="font-size:16px">Precio a consultar ${admin}</div>`;
+    ? `<div class="price">${fmtM(price)} ${oldPrice(d)} ${dropBadge(d)} ${ppmTag} ${fee}</div>`
+    : `<div class="price" style="font-size:16px">${t("price_ask")} ${fee}</div>`;
   const primary=prospect
-    ? (tel?`<a class="lk primary" href="${tel}">Llamar — ¿venden? 📞</a>`:`<a class="lk primary disabled">Sin teléfono</a>`)
-    : (d.source_url?`<a class="lk primary" href="${esc(d.source_url)}" target="_blank" rel="noopener">Ver / fotos ↗</a>`:"");
+    ? (tel?`<a class="lk primary" href="${tel}">${t("card_call")}</a>`:`<a class="lk primary disabled">${t("card_nophone")}</a>`)
+    : (d.source_url?`<a class="lk primary" href="${esc(d.source_url)}" target="_blank" rel="noopener">${t("card_view")}</a>`:"");
   const waLink=(!prospect&&wa)?`<a class="lk wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:"";
-  const seller=prospect?`<div class="statusrow"><span>¿Venden?</span>
-      <select onchange="setSeller('${d.id}',this.value)">${selOpts(SELLER_LABEL,d.seller_status||"unknown")}</select></div>`:"";
+  const seller=prospect?`<div class="statusrow"><span>${t("card_sellerq")}</span>
+      <select onchange="setSeller('${d.id}',this.value)">${selOpts(sellerLabels(),d.seller_status||"unknown")}</select></div>`:"";
   return `<article class="card">
     <div class="thumbwrap">${thumb}
-      <div class="badges"><span class="pill ${prospect?"prospect":""}">${prospect?"Prospecto":"En venta"}</span>
-        <span class="pill src">${esc(d.source||"")}</span>${NEW_IDS.has(d.id)?'<span class="pill" style="background:#e7b84b">Nuevo</span>':""}</div>
-      ${cls==="good"?'<span class="pill deal">buen $/m²</span>':""}
+      <div class="badges"><span class="pill ${prospect?"prospect":""}">${prospect?t("acq_prospect").split(" ")[0]:t("acq_listed_"+op)}</span>
+        <span class="pill src">${esc(d.source||"")}</span>${NEW_IDS.has(d.id)?`<span class="pill" style="background:#e7b84b">${t("new_badge")}</span>`:""}</div>
+      ${cls==="good"?`<span class="pill deal">${t("good_ppm")}</span>`:""}
     </div>
     <div class="body">
-      <h3 class="ttl">${esc(d.title||"(sin título)")}</h3>
+      <h3 class="ttl">${esc(d.title||"—")}</h3>
       <div class="loc">${esc([d.neighborhood,d.zone].filter(Boolean).join(" · "))}${d.address?" — "+esc(d.address):""}</div>
       ${priceLine}
-      <div class="specs">${specs}</div>
+      <div class="specs">${specs}${dists}</div>
       <div class="links">${primary}
-        <a class="lk" href="${esc(d.maps_url)}" target="_blank" rel="noopener">Mapa 📍</a>
-        <a class="lk" href="${esc(d.streetview_url)}" target="_blank" rel="noopener">Street View</a>${waLink}</div>
+        <a class="lk" href="${esc(d.maps_url)}" target="_blank" rel="noopener">${t("card_map")}</a>
+        <a class="lk" href="${esc(d.streetview_url)}" target="_blank" rel="noopener">${t("card_sv")}</a>${waLink}</div>
       ${seller}
-      <div class="statusrow"><span>Estado</span>
-        <select onchange="setStatus('${d.id}',this.value)">${selOpts(STATUS_LABEL,d.status||"new")}</select></div>
-      <div class="tagrow">${tagsOf(d).map(t=>tagChip(t,true,d.id)).join("")}<select class="tag-pre" onchange="if(this.value){addTag('${d.id}',this.value);this.value='';}"><option value="">+ etiqueta ▾</option>${Object.keys(PRESET_TAGS).filter(t=>!tagsOf(d).includes(t)).map(t=>`<option>${esc(t)}</option>`).join("")}</select><input class="tag-add" placeholder="otra…" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag('${d.id}',this.value);this.value='';}"></div>
-      <input class="note" value="${esc(d.notes||"")}" placeholder="📝 nota…" onchange="setNote('${d.id}',this.value)">
+      <div class="statusrow"><span>${t("card_status")}</span>
+        <select onchange="setStatus('${d.id}',this.value)">${selOpts(statusLabels(),d.status||"new")}</select></div>
+      <div class="tagrow">${tagsOf(d).map(x=>tagChip(x,true,d.id)).join("")}<select class="tag-pre" onchange="if(this.value){addTag('${d.id}',this.value);this.value='';}"><option value="">${t("tag_add")}</option>${Object.keys(PRESET_TAGS).filter(x=>!tagsOf(d).includes(x)).map(x=>`<option>${esc(x)}</option>`).join("")}</select><input class="tag-add" placeholder="${t("tag_other")}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag('${d.id}',this.value);this.value='';}"></div>
+      <input class="note" value="${esc(d.notes||"")}" placeholder="${t("note_ph")}" onchange="setNote('${d.id}',this.value)">
     </div>
   </article>`;
 }
 
 /* ---------- table ---------- */
 function tableRow(d){
-  const ppm=num(d.price_per_m2), cls=ppmClass(d), price=num(d.price_cop);
-  const link=d.source_url?`<a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(d.title||"(sin título)")}</a>`:esc(d.title||"(sin título)");
+  const ppm=num(d.price_per_m2), cls=ppmClass(d), price=num(d.price);
+  const link=d.source_url?`<a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(d.title||"—")}</a>`:esc(d.title||"—");
+  const poi=CONFIG.pois.length?($("fpoi").value||CONFIG.pois[0].name):null;
+  const distCell=CONFIG.pois.length?`<td class="num">${d._dist&&d._dist[poi]!=null?d._dist[poi]+" km":"—"}</td>`:"";
   return `<tr>
     <td>${esc(d.zone||"")}</td>
-    <td class="ttl">${link}<div style="font-size:11px;color:var(--ink-soft)">${esc(d.neighborhood||"")}</div>${tagsOf(d).length?`<div class="tagrow-sm">${tagsOf(d).map(t=>tagChip(t,false)).join("")}</div>`:""}</td>
-    <td class="num">${price!=null?fmtM(price):"—"}</td>
+    <td class="ttl">${link}<div style="font-size:11px;color:var(--ink-soft)">${esc(d.neighborhood||"")}</div>${tagsOf(d).length?`<div class="tagrow-sm">${tagsOf(d).map(x=>tagChip(x,false)).join("")}</div>`:""}</td>
+    <td class="num">${price!=null?fmtM(price):"—"}${DROPS[d.id]?` <span class="tag ${DROPS[d.id].new<DROPS[d.id].old?"good":""}">${DROPS[d.id].pct}%</span>`:""}</td>
     <td class="num">${ppm?`<span class="tag ${cls}">${fmt(ppm)}</span>`:"—"}</td>
     <td class="num">${esc(d.bedrooms||"")}</td>
     <td class="num">${esc(d.bathrooms||"")}</td>
     <td class="num">${esc(d.area_m2||"")}</td>
-    <td class="num">${d.estrato&&d.estrato!=="0"?esc(d.estrato):"—"}</td>
+    <td class="num">${d.stratum&&d.stratum!=="0"?esc(d.stratum):"—"}</td>
     <td class="num">${d.age_years!==""&&d.age_years!=null?esc(d.age_years):"—"}</td>
+    ${distCell}
     <td>${esc(d.source||"")}</td>
-    <td><select onchange="setStatus('${d.id}',this.value)">${selOpts(STATUS_LABEL,d.status||"new")}</select></td>
+    <td><select onchange="setStatus('${d.id}',this.value)">${selOpts(statusLabels(),d.status||"new")}</select></td>
   </tr>`;
 }
 function renderTable(list){
-  const head=`<thead><tr><th>Zona</th><th>Inmueble</th>
-    <th class="srt num" data-s="price_asc">Precio</th><th class="srt num" data-s="ppm_asc">$/m²</th>
-    <th class="num">Hab</th><th class="num">Baños</th><th class="srt num" data-s="area_desc">m²</th>
-    <th class="num">Estr</th><th class="num">Antig</th><th>Fuente</th><th>Estado</th></tr></thead>`;
+  const distHead=CONFIG.pois.length?`<th class="num">${t("th_dist")}</th>`:"";
+  const head=`<thead><tr><th>${t("th_zone")}</th><th>${t("th_prop")}</th>
+    <th class="srt num" data-s="price_asc">${t("th_price")}</th><th class="srt num" data-s="ppm_asc">$/m²</th>
+    <th class="num">${t("th_beds")}</th><th class="num">${t("th_baths")}</th><th class="srt num" data-s="area_desc">m²</th>
+    <th class="num">${t("th_stratum")}</th><th class="num">${t("th_age")}</th>${distHead}<th>${t("th_source")}</th><th>${t("th_status")}</th></tr></thead>`;
   $("table").innerHTML=head+`<tbody>${list.map(tableRow).join("")}</tbody>`;
   document.querySelectorAll("th.srt").forEach(th=>th.onclick=()=>{
     const s=th.dataset.s; $("sort").value=(s==="price_asc"&&$("sort").value==="price_asc")?"price_desc":s; render(); });
@@ -510,19 +733,26 @@ function renderTable(list){
 
 /* ---------- map ---------- */
 function renderMap(list){
-  if(!window.L){ $("map").innerHTML='<div class="empty">No se pudo cargar el mapa (sin conexión a Leaflet).</div>'; return; }
-  if(!MAP){ MAP=L.map("map").setView([4.66,-74.07],12);
+  if(!window.L){ $("map").innerHTML=`<div class="empty">${t("map_fail")}</div>`; return; }
+  if(!MAP){
+    MAP=L.map("map");
+    if(CONFIG.map_center) MAP.setView(CONFIG.map_center,CONFIG.map_zoom||12);
+    else MAP.setView([0,0],2);                    // fitBounds below repositions
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
-    MARKERS=L.layerGroup().addTo(MAP); }
+    MARKERS=L.layerGroup().addTo(MAP);
+    POILAYER=L.layerGroup().addTo(MAP);
+    CONFIG.pois.forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:"poi-ico",html:"⭐",iconSize:[20,20]})})
+      .bindPopup(`<b>${esc(p.name)}</b>`).addTo(POILAYER));
+  }
   MARKERS.clearLayers(); const pts=[];
   list.forEach(d=>{ const la=num(d.lat), ln=num(d.lng); if(la==null||ln==null||(la===0&&ln===0)) return;
-    pts.push([la,ln]); const ppm=num(d.price_per_m2), price=num(d.price_cop);
+    pts.push([la,ln]); const ppm=num(d.price_per_m2), price=num(d.price);
     const cls=ppmClass(d);   // color the pin by value vs the filtered median $/m²
     const col=cls==="good"?"#2f7d4f":cls==="high"?"#b4472f":"#c0522d";
-    const html=`<div class="pp-ttl">${esc(d.title||"(sin título)")}</div>
-      <div class="pp-price">${price!=null?fmtM(price):"Precio a consultar"}${ppm?` · ${fmt(ppm)}/m²`:""}</div>
+    const html=`<div class="pp-ttl">${esc(d.title||"—")}</div>
+      <div class="pp-price">${price!=null?fmtM(price):t("price_ask")}${ppm?` · ${fmt(ppm)}/m²`:""}</div>
       <div style="font-size:12px;color:#5b534a">${esc([d.neighborhood,d.zone].filter(Boolean).join(" · "))}</div>
-      ${d.source_url?`<a class="pp-link" href="${esc(d.source_url)}" target="_blank" rel="noopener">Ver / fotos ↗</a>`:""}`;
+      ${d.source_url?`<a class="pp-link" href="${esc(d.source_url)}" target="_blank" rel="noopener">${t("card_view")}</a>`:""}`;
     L.circleMarker([la,ln],{radius:8,weight:2,color:"#fff",fillColor:col,fillOpacity:.95}).bindPopup(html).addTo(MARKERS); });
   if(pts.length && !mapReady){ MAP.fitBounds(pts,{padding:[30,30],maxZoom:14}); mapReady=true; }
   setTimeout(()=>MAP.invalidateSize(),0);
@@ -533,39 +763,53 @@ function renderMap(list){
 function setStatus(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.status=v; saveEdit(d); markDirty(); render();} }
 function setSeller(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.seller_status=v; saveEdit(d); markDirty(); render();} }
 function setNote(id,v){ const d=DATA.find(x=>x.id===id); if(d){d.notes=v; saveEdit(d); markDirty();} }
-function markDirty(){ DIRTY=true; $("savebadge").textContent="✓ guardado en este navegador"; }
+function markDirty(){ DIRTY=true; $("savebadge").textContent=t("saved"); }
+
+/* ---------- removed listings panel ---------- */
+function renderRemoved(){
+  const box=$("removedbox");
+  if(!CHANGES||!CHANGES.removed||!CHANGES.removed.length||box.dataset.open!=="1"){ box.hidden=true; return; }
+  box.hidden=false;
+  box.innerHTML=`<h4>${t("removed_title")} (${CHANGES.removed.length})</h4><ul>`+
+    CHANGES.removed.map(r=>`<li>${r.source_url?`<a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(r.title||r.id)}</a>`:esc(r.title||r.id)}
+      — ${r.price?fmtM(r.price):"—"} <span style="color:var(--ink-soft)">(${esc(r.zone||"")}, ${t("last_price")})</span></li>`).join("")+"</ul>";
+}
+function toggleRemoved(){ const box=$("removedbox"); box.dataset.open=box.dataset.open==="1"?"0":"1"; renderRemoved(); }
 
 /* ---------- render ---------- */
 function render(){
   buildTagFilter();
   if(!DATA.length){
     $("stats").innerHTML="";
-    $("grid").innerHTML=`<div class="empty">Carga tu <b>listings.csv</b> con el botón <b>Cargar CSV</b> ↑<br><span style="font-size:13px">o sirve la carpeta (<code>python -m http.server</code>) y se carga solo.</span></div>`;
+    $("grid").innerHTML=`<div class="empty">${t("empty_load")}</div>`;
     $("table").innerHTML=""; $("more").hidden=true;
     return;
   }
   const list=sortList(applyFilters());
-  const forSale=list.filter(d=>num(d.price_cop)!=null);
-  const ppms=forSale.map(d=>num(d.price_per_m2)).filter(Boolean);
+  const priced=list.filter(d=>num(d.price)!=null);
+  const ppms=priced.map(d=>num(d.price_per_m2)).filter(Boolean);
   MED_PPM=median(ppms);
-  const prices=forSale.map(d=>num(d.price_cop)).filter(Boolean);
+  const prices=priced.map(d=>num(d.price)).filter(Boolean);
   const toCall=list.filter(d=>d.acquisition_type==="prospect"&&(d.seller_status||"unknown")==="to_contact").length;
+  const removedN=CHANGES&&CHANGES.removed?CHANGES.removed.length:0;
   $("stats").innerHTML=`
-    <div class="stat"><div class="n">${list.length}</div><div class="l">Resultados</div></div>
-    <div class="stat"><div class="n">${prices.length?fmtM(median(prices)):"—"}</div><div class="l">Precio mediano</div></div>
-    <div class="stat"><div class="n">${MED_PPM?fmt(MED_PPM):"—"}</div><div class="l">$/m² mediano</div></div>
-    <div class="stat"><div class="n">${ppms.length?fmt(Math.min(...ppms)):"—"}</div><div class="l">Mejor $/m²</div></div>
-    <div class="stat"><div class="n">${toCall}</div><div class="l">Por llamar</div></div>
-    ${NEW_IDS.size?`<div class="stat"><div class="n">${list.filter(d=>NEW_IDS.has(d.id)).length}</div><div class="l">Nuevos</div></div>`:""}`;
+    <div class="stat"><div class="n">${list.length}</div><div class="l">${t("stat_results")}</div></div>
+    <div class="stat"><div class="n">${prices.length?fmtM(median(prices)):"—"}</div><div class="l">${t("stat_median")}</div></div>
+    <div class="stat"><div class="n">${MED_PPM?fmt(MED_PPM):"—"}</div><div class="l">${t("stat_ppm")}</div></div>
+    <div class="stat"><div class="n">${ppms.length?fmt(Math.min(...ppms)):"—"}</div><div class="l">${t("stat_best")}</div></div>
+    <div class="stat"><div class="n">${toCall}</div><div class="l">${t("stat_tocall")}</div></div>
+    ${NEW_IDS.size?`<div class="stat"><div class="n">${list.filter(d=>NEW_IDS.has(d.id)).length}</div><div class="l">${t("stat_new")}</div></div>`:""}
+    ${removedN?`<div class="stat click" onclick="toggleRemoved()"><div class="n">${removedN}</div><div class="l">${t("stat_removed")} ▾</div></div>`:""}`;
+  renderRemoved();
 
   if(VIEW==="grid"){
     if(!gridShown) gridShown=PAGE;
     const slice=list.slice(0,gridShown);
-    $("grid").innerHTML = list.length ? slice.map(card).join("") : `<div class="empty">No hay apartamentos con esos filtros.</div>`;
+    $("grid").innerHTML = list.length ? slice.map(card).join("") : `<div class="empty">${t("empty_filtered")}</div>`;
     $("more").hidden = gridShown>=list.length;
-    $("more").textContent = `Mostrar más (${Math.min(PAGE,list.length-gridShown)} de ${list.length-gridShown})`;
+    $("more").textContent = `${t("show_more")} (${Math.min(PAGE,list.length-gridShown)} / ${list.length-gridShown})`;
   } else if(VIEW==="table"){
-    if(list.length) renderTable(list); else $("table").innerHTML=`<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>`;
+    if(list.length) renderTable(list); else $("table").innerHTML=`<tbody><tr><td class="empty">${t("no_results")}</td></tr></tbody>`;
   } else if(VIEW==="map"){
     renderMap(list);
   }
@@ -575,19 +819,24 @@ function resetRender(){ gridShown=PAGE; render(); }
 /* ---------- views ---------- */
 function setView(v){
   VIEW=v;
-  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===v));
   $("grid").hidden=v!=="grid"; $("more").hidden=v!=="grid"||gridShown>=applyFilters().length;
   $("tablewrap").hidden=v!=="table"; $("map").hidden=v!=="map";
   render();
 }
 
 /* ---------- wiring ---------- */
-["q","pmin","pmax","ppmmax","amin","beds","baths","agemax","fparking","fnew","facq","fseller","fstatus"].forEach(id=>$(id).addEventListener("input",resetRender));
+["q","pmin","pmax","ppmmax","amin","beds","baths","agemax","fparking","fnew","facq","fseller","fstatus","fpoi","fpoikm"].forEach(id=>$(id).addEventListener("input",resetRender));
 $("sort").addEventListener("change",render);
 $("more").addEventListener("click",()=>{ gridShown+=PAGE; render(); });
-document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+document.querySelectorAll(".tab").forEach(x=>x.addEventListener("click",()=>setView(x.dataset.view)));
+$("langbtn").addEventListener("click",()=>{
+  LANG=LANG==="es"?"en":"es"; lsSet(LS_LANG,LANG);
+  if(!CONFIG.preset_tags) setPresets();
+  applyI18n(); buildOptions(); render();
+});
 $("clear").addEventListener("click",()=>{
-  ["q","pmin","pmax","ppmmax","amin","agemax"].forEach(id=>$(id).value="");
+  ["q","pmin","pmax","ppmmax","amin","agemax","fpoikm"].forEach(id=>$(id).value="");
   ["beds","baths","facq","fseller"].forEach(id=>$(id).value="");
   $("fstatus").value="__active";
   $("fparking").checked=false; $("fnew").checked=false;
@@ -596,7 +845,7 @@ $("clear").addEventListener("click",()=>{
   resetRender();
 });
 $("wipe").addEventListener("click",()=>{
-  if(!confirm("¿Olvidar los estados, notas, etiquetas y el historial de 'nuevos' guardados en este navegador?\n(El CSV cargado no se toca; exporta antes si quieres respaldo.)")) return;
+  if(!confirm(t("wipe_confirm"))) return;
   localStorage.removeItem(LS_EDITS); localStorage.removeItem(LS_SEEN); localStorage.removeItem(LS_NEW);
   EDITS={}; NEW_IDS=new Set(); $("savebadge").textContent=""; render();
 });
@@ -606,15 +855,25 @@ $("file").addEventListener("change",e=>{
 });
 $("export").addEventListener("click",()=>{
   if(!DATA.length) return;
-  const blob=new Blob([toCSV(DATA)],{type:"text/csv;charset=utf-8"});
+  const clean=DATA.map(d=>{ const o={...d}; delete o._dist; return o; });
+  const blob=new Blob([toCSV(clean)],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-  a.download="listings_actualizado.csv"; a.click();
+  a.download=t("export_name"); a.click();
   DIRTY=false; $("savebadge").textContent=""; $("export").classList.remove("pulse");
 });
-/* no beforeunload guard anymore: edits are persisted to localStorage as you make them */
+/* no beforeunload guard: edits are persisted to localStorage as you make them */
 
 function load(rows){
-  DATA=rows; DATA.forEach(r=>{ r.tags=r.tags||""; });
+  DATA=rows;
+  // v2 compat layer: accept old (v1) CSVs loaded via the file picker too
+  DATA.forEach(r=>{
+    if((r.price==null||r.price==="")&&r.price_cop) r.price=r.price_cop;
+    if((r.monthly_fee==null||r.monthly_fee==="")&&r.admin_cop) r.monthly_fee=r.admin_cop;
+    if((r.stratum==null||r.stratum==="")&&r.estrato) r.stratum=r.estrato;
+    if(r.acquisition_type==="for_sale") r.acquisition_type="listed";
+    r.tags=r.tags||"";
+    computeDistances(r);
+  });
   // re-apply edits saved in this browser (they survive closing the tab and re-scrapes)
   let reapplied=0;
   DATA.forEach(r=>{ const e=EDITS[r.id]; if(!e) return; reapplied++;
@@ -623,7 +882,7 @@ function load(rows){
     if(e.notes) r.notes=e.notes;
     if(e.tags) r.tags=e.tags;
   });
-  // "Nuevo" detection: ids never seen before in this browser. The new-batch list
+  // "New" detection: ids never seen before in this browser. The new-batch list
   // sticks until a later CSV actually brings newer ids (so a simple reload
   // doesn't clear your "what appeared since last scrape" view).
   const seen=new Set(lsGet(LS_SEEN,[]));
@@ -632,13 +891,30 @@ function load(rows){
   else { const ids=new Set(DATA.map(r=>r.id)); NEW_IDS=new Set(lsGet(LS_NEW,[]).filter(id=>ids.has(id))); }
   lsSet(LS_SEEN,[...new Set([...seen,...DATA.map(r=>r.id)])]);
   SELECTED_TAGS.clear(); DIRTY=false; gridShown=PAGE; mapReady=false;
-  $("savebadge").textContent = reapplied ? `✓ ${reapplied} ediciones locales re-aplicadas` : "";
+  const msgs=[];
+  if(REMAPPED){ msgs.push(t("migrated").replace("{n}",REMAPPED)); REMAPPED=0; }
+  if(reapplied) msgs.push(t("reapplied").replace("{n}",reapplied));
+  $("savebadge").textContent=msgs.join("  ");
   $("export").classList.remove("pulse"); buildOptions(); render();
 }
 
-/* ---------- bootstrap: load listings.csv if served; else show "Cargar CSV" ---------- */
+/* ---------- bootstrap ---------- */
 (async function boot(){
-  try{ const r=await fetch("listings.csv",{cache:"no-store"}); if(r.ok){ const t=await r.text(); if(t.trim()){ load(parseCSV(t)); return; } } }catch(e){}
-  load([]);   // no embedded examples — wait for the user to load their CSV
+  try{ const r=await fetch("data/viewer_config.json",{cache:"no-store"});
+    if(r.ok){ const c=await r.json(); Object.keys(CONFIG).forEach(k=>{ if(c[k]!=null) CONFIG[k]=c[k]; }); } }catch(e){}
+  LANG=lsGet(LS_LANG,null)||CONFIG.language||((navigator.language||"en").toLowerCase().startsWith("es")?"es":"en");
+  makeFmt(); setPresets(); setBrand(); applyI18n(); buildCommuteUI();
+
+  REMAPPED=await applyIdMigration();
+
+  try{ const r=await fetch("data/changes.json",{cache:"no-store"});
+    if(r.ok){ CHANGES=await r.json();
+      DROPS=Object.fromEntries((CHANGES.price_changes||[]).map(c=>[c.id,c])); } }catch(e){}
+
+  for(const path of ["data/listings.csv","listings.csv"]){
+    try{ const r=await fetch(path,{cache:"no-store"});
+      if(r.ok){ const x=await r.text(); if(x.trim()){ load(parseCSV(x)); return; } } }catch(e){}
+  }
+  load([]);   // file:// or nothing served yet — wait for "Load CSV"
 })();
 </script>
