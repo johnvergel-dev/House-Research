@@ -59,7 +59,7 @@ más barato.* apthunt es ese cerebro:
 ## Inicio rápido
 
 ```bash
-git clone https://github.com/jvergelc03/apthunt.git
+git clone https://github.com/johnvergel-dev/House-Research.git apthunt
 cd apthunt
 pip install -e .          # instala scrapling + el comando `apthunt`
 

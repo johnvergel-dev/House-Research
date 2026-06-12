@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jvergelc03/apthunt"
+Homepage = "https://github.com/johnvergel-dev/House-Research"
 
 [project.scripts]
 apthunt = "apthunt:main"

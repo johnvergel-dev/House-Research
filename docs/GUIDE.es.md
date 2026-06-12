@@ -9,7 +9,7 @@ portal nuevo: [ADDING_A_SITE.es.md](ADDING_A_SITE.es.md).
 ## 1. Instalar
 
 ```bash
-git clone https://github.com/jvergelc03/apthunt.git
+git clone https://github.com/johnvergel-dev/House-Research.git apthunt
 cd apthunt
 pip install -e .
 ```

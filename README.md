@@ -55,7 +55,7 @@ when something new or cheaper appears.* apthunt is that brain:
 ## Quickstart
 
 ```bash
-git clone https://github.com/jvergelc03/apthunt.git
+git clone https://github.com/johnvergel-dev/House-Research.git apthunt
 cd apthunt
 pip install -e .          # installs scrapling + the `apthunt` command
 
